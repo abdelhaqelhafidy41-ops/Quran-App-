@@ -1,6 +1,9 @@
 /// صفحة الإعدادات.
 const Map<String, (String, String)> tSettings = {
   'اللغة': ('Language', 'Langue'),
+  'شكل الأرقام': ('Number format', 'Format des chiffres'),
+  'أرقام عربية': ('Arabic', 'Arabe'),
+  'أرقام إنجليزية': ('English', 'Occidentaux'),
   'تُترجم واجهة التطبيق فقط؛ القرآن والأذكار وأسماء السور والقرّاء تبقى كما هي.': (
     'Only the app interface is translated; the Quran, adhkar, surah and reciter names stay as they are.',
     'Seule l\'interface est traduite ; le Coran, les adhkar et les noms des sourates et des récitateurs restent inchangés.'

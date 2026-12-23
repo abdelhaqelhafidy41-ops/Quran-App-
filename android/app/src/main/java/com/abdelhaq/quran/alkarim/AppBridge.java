@@ -9,6 +9,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 
 import io.flutter.plugin.common.BinaryMessenger;
 import io.flutter.plugin.common.MethodCall;
@@ -27,9 +29,24 @@ final class AppBridge {
     private final Activity activity;
     private MethodChannel.Result pending;
     private String pendingContent;
+    private Map<String, Object> pendingWidgetAction;
 
     AppBridge(Activity activity) {
         this.activity = activity;
+        rememberWidgetAction(activity.getIntent());
+    }
+
+    void onNewIntent(Intent intent) {
+        rememberWidgetAction(intent);
+    }
+
+    private void rememberWidgetAction(Intent intent) {
+        if (intent == null) return;
+        String target = intent.getStringExtra("quran.widgetTarget");
+        if (target == null || target.isEmpty()) return;
+        Map<String, Object> action = new HashMap<>();
+        action.put("target", target);
+        pendingWidgetAction = action;
     }
 
     void attach(BinaryMessenger messenger) {
@@ -92,6 +109,12 @@ final class AppBridge {
                         .addCategory(Intent.CATEGORY_OPENABLE)
                         .setType("*/*");
                 activity.startActivityForResult(i, REQ_IMPORT);
+                break;
+            }
+            case "consumeWidgetAction": {
+                Map<String, Object> action = pendingWidgetAction;
+                pendingWidgetAction = null;
+                result.success(action);
                 break;
             }
             case "setWidgetData": {

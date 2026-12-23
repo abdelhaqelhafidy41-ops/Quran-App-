@@ -25,6 +25,15 @@ class AppService {
     } catch (_) {}
   }
 
+  /// يستلم وجهة آخر ويدجت تم النقر عليه، ويستهلكها مرة واحدة.
+  static Future<Map<String, Object?>?> consumeWidgetAction() async {
+    try {
+      return await _ch.invokeMapMethod<String, Object?>('consumeWidgetAction');
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// يفتح منتقي النظام لاختيار ملف نصي ويعيد محتواه، أو null إن ألغى المستخدم.
   static Future<String?> importFile() =>
       _ch.invokeMethod<String>('importFile');

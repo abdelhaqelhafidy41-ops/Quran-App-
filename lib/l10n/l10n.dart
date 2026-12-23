@@ -15,10 +15,28 @@ class L10n {
   /// ar | en | fr
   static String lang = 'ar';
 
+  /// null follows the interface language; otherwise this is the user's choice.
+  static bool? arabicDigitsOverride;
+  static bool get useArabicIndicDigits => arabicDigitsOverride ?? isAr;
+
   static bool get isAr => lang == 'ar';
 
   static TextDirection get dir =>
       isAr ? TextDirection.rtl : TextDirection.ltr;
+
+  /// يبدّل شكل الأرقام فقط، مع إبقاء بقية النص وعلامات الترقيم كما هي.
+  static String formatDigits(String value) {
+    const western = '0123456789';
+    const arabicIndic = '٠١٢٣٤٥٦٧٨٩';
+    final useArabic = useArabicIndicDigits;
+    return value.replaceAllMapped(RegExp(r'[0-9٠-٩]'), (match) {
+      final char = match.group(0)!;
+      final westernIndex = western.indexOf(char);
+      final digit = westernIndex >= 0 ? westernIndex : arabicIndic.indexOf(char);
+      if (digit < 0) return char;
+      return useArabic ? arabicIndic[digit] : western[digit];
+    });
+  }
 
   /// اللغات المتاحة: الرمز ← اسمها بلغتها.
   static const Map<String, String> supported = {
@@ -39,5 +57,5 @@ String tr(String ar, [Map<String, Object>? args]) {
   if (args != null) {
     args.forEach((k, v) => s = s.replaceAll('{$k}', '$v'));
   }
-  return s;
+  return L10n.formatDigits(s);
 }

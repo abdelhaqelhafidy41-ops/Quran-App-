@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.TypedValue;
@@ -24,14 +25,16 @@ public class PrayerWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager mgr, int[] ids) {
-        for (int id : ids) mgr.updateAppWidget(id, build(context, mgr.getAppWidgetOptions(id)));
+        for (int id : ids) {
+            mgr.updateAppWidget(id, build(context, mgr.getAppWidgetOptions(id), id));
+        }
         scheduleNext(context);
     }
 
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager mgr, int id, Bundle options) {
         super.onAppWidgetOptionsChanged(context, mgr, id, options);
-        mgr.updateAppWidget(id, build(context, options));
+        mgr.updateAppWidget(id, build(context, options, id));
     }
 
     @Override
@@ -60,7 +63,7 @@ public class PrayerWidgetProvider extends AppWidgetProvider {
         }
     }
 
-    private static RemoteViews build(Context c, Bundle options) {
+    private static RemoteViews build(Context c, Bundle options, int widgetId) {
         RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_prayer);
         JSONObject n = next(c);
         if (n == null) {
@@ -86,7 +89,7 @@ public class PrayerWidgetProvider extends AppWidgetProvider {
         int height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 100);
         int mainSize = Math.max(17, Math.min(26, Math.min(width / 10, height / 4)));
         int smallSize = Math.max(10, Math.min(14, Math.min(width / 18, height / 8)));
-        int padDp = Math.max(8, Math.min(16, Math.min(width, height) / 12));
+        int padDp = Math.max(4, Math.min(12, Math.min(width, height) / 10));
         int pad = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, padDp,
                 c.getResources().getDisplayMetrics());
         rv.setViewPadding(R.id.w_root, pad, pad, pad, pad);
@@ -99,7 +102,9 @@ public class PrayerWidgetProvider extends AppWidgetProvider {
 
         Intent launch = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
         if (launch != null) {
-            rv.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(c, 0, launch,
+            launch.putExtra("quran.widgetTarget", "prayer");
+            launch.setData(Uri.parse("quran-widget://open/prayer/" + widgetId));
+            rv.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(c, widgetId, launch,
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         }
         return rv;

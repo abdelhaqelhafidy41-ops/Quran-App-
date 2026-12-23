@@ -35,6 +35,7 @@ class AppState extends ChangeNotifier {
   static const _kNoTashkeel = 'hideTashkeel';
   static const _kSepia = 'sepia';
   static const _kLang = 'lang';
+  static const _kArabicDigits = 'arabicDigits';
   static const _kKeepAwake = 'keepAwake';
   static const _kReadStats = 'readStats';
   static const _kQuranFont = 'quranFont';
@@ -189,6 +190,15 @@ class AppState extends ChangeNotifier {
 
   /// ar | en | fr. تُطبَّق فورًا وتُعاد رسم الواجهة كلها.
   String lang = 'ar';
+
+  bool get useArabicIndicDigits => L10n.useArabicIndicDigits;
+
+  void setUseArabicIndicDigits(bool value) {
+    if (L10n.arabicDigitsOverride == value) return;
+    L10n.arabicDigitsOverride = value;
+    _persist();
+    notifyListeners();
+  }
 
   void setLang(String code) {
     if (!L10n.supported.containsKey(code) || code == lang) return;
@@ -479,6 +489,7 @@ class AppState extends ChangeNotifier {
       final savedLang = p.getString(_kLang) ?? 'ar';
       lang = L10n.supported.containsKey(savedLang) ? savedLang : 'ar';
       L10n.lang = lang;
+      L10n.arabicDigitsOverride = p.getBool(_kArabicDigits);
       tafsirId = p.getString(_kTafsir) ?? 'ar.muyassar';
       repo.selectTafsir(tafsirId);
       keepAwake = p.getBool(_kKeepAwake) ?? true;
@@ -1122,6 +1133,12 @@ class AppState extends ChangeNotifier {
       await p.setBool(_kNoTashkeel, hideTashkeel);
       await p.setBool(_kSepia, sepia);
       await p.setString(_kLang, lang);
+      final digitOverride = L10n.arabicDigitsOverride;
+      if (digitOverride == null) {
+        await p.remove(_kArabicDigits);
+      } else {
+        await p.setBool(_kArabicDigits, digitOverride);
+      }
       await p.setString(_kTafsir, tafsirId);
       await p.setBool(_kKeepAwake, keepAwake);
       await p.setString(_kReadStats, jsonEncode(readSeconds));

@@ -127,7 +127,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                     ),
                     title: Text(r.name),
                     subtitle: Text(
-                        '${toArabicDigits(u.count)} من ١١٤ سورة • ${_size(u.bytes)}'
+                        '${toArabicDigits(u.count)} من ${toArabicDigits(114)} سورة • ${_size(u.bytes)}'
                         '${r.id == audio.reciter.id ? ' • القارئ الحالي' : ''}'),
                     trailing: IconButton(
                       tooltip: 'حذف تلاوات ${r.name}',
@@ -168,9 +168,9 @@ class _ActiveDownload extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               current == null
-                  ? 'تم تنزيل ${toArabicDigits(audio.downloadedCount)} من ١١٤ سورة'
+                  ? 'تم تنزيل ${toArabicDigits(audio.downloadedCount)} من ${toArabicDigits(114)} سورة'
                   : 'سورة ${allSurahs[current.key - 1].arabic} • '
-                      'تم ${toArabicDigits(audio.downloadedCount)} من ١١٤',
+                      'تم ${toArabicDigits(audio.downloadedCount)} من ${toArabicDigits(114)}',
             ),
             const SizedBox(height: 8),
             LinearProgressIndicator(

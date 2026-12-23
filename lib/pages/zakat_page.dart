@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
+
 /// حاسبة زكاة المال: النصاب بالذهب (٨٥ غ) أو الفضة (٥٩٥ غ) والمقدار ٢٫٥٪.
 /// الأسعار يدخلها المستخدم لتبقى الحاسبة دون إنترنت.
 class ZakatPage extends StatefulWidget {
@@ -55,13 +57,7 @@ class _ZakatPageState extends State<ZakatPage> {
     final whole = parts[0].replaceAllMapped(
         RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => '٬');
     final frac = parts[1] == '00' ? '' : '٫${parts[1]}';
-    return toArabicDigitsString('$whole$frac');
-  }
-
-  static String toArabicDigitsString(String s) {
-    const ar = '٠١٢٣٤٥٦٧٨٩';
-    return s.replaceAllMapped(
-        RegExp(r'\d'), (m) => ar[int.parse(m.group(0)!)]);
+    return L10n.formatDigits('$whole$frac');
   }
 
   Widget _field(TextEditingController c, String label, {String? helper}) =>

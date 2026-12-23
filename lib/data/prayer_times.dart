@@ -69,21 +69,19 @@ class PrayerTimes {
   DateTime wall(DateTime instant) => instant.toUtc().add(offset);
 }
 
-/// يحوّل كل الأرقام في النص إلى أرقام هندية (٠١٢...) في العربية، ويتركها كما هي في غيرها.
-String arabicDigitsIn(String s) {
-  if (!L10n.isAr) return s;
-  const d = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-  return s.replaceAllMapped(RegExp(r'\d'), (m) => d[int.parse(m[0]!)]);
-}
+/// ينسّق الأرقام في النص وفق اختيار المستخدم، مع افتراضي تابع للغة الواجهة.
+String arabicDigitsIn(String s) => L10n.formatDigits(s);
 
-/// تنسيق ساعة الحائط: عربي «٥:١٢ ص»، إنجليزي «5:12 AM»، فرنسي «05:12».
+/// تنسيق ساعة الحائط بحسب لغة الواجهة وشكل الأرقام المختار.
 String formatClock(DateTime wall) {
   final m = wall.minute.toString().padLeft(2, '0');
   if (L10n.lang == 'fr') {
-    return '${wall.hour.toString().padLeft(2, '0')}:$m';
+    return arabicDigitsIn('${wall.hour.toString().padLeft(2, '0')}:$m');
   }
   final h = wall.hour % 12 == 0 ? 12 : wall.hour % 12;
-  if (L10n.lang == 'en') return '$h:$m ${wall.hour < 12 ? 'AM' : 'PM'}';
+  if (L10n.lang == 'en') {
+    return arabicDigitsIn('$h:$m ${wall.hour < 12 ? 'AM' : 'PM'}');
+  }
   return '${arabicDigitsIn('$h:$m')} ${wall.hour < 12 ? 'ص' : 'م'}';
 }
 

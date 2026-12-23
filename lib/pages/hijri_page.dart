@@ -184,7 +184,7 @@ class _CalendarTabState extends State<_CalendarTab> {
         const SizedBox(height: 12),
         Text(
           'التقويم حسابي (جدولي) وقد يختلف يومًا عن الرؤية الرسمية في بلدك. '
-          'الأيام البيض: ١٣ و١٤ و١٥ من كل شهر هجري.',
+          'الأيام البيض: ${toArabicDigits(13)} و${toArabicDigits(14)} و${toArabicDigits(15)} من كل شهر هجري.',
           style: TextStyle(color: cs.outline, fontSize: 12),
         ),
       ],

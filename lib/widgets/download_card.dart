@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 
 /// بطاقة تنزيل المصحف الكامل والتفسير. تختفي بعد اكتمال التنزيل.
@@ -32,8 +33,10 @@ class DownloadCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'حمّل نص المصحف (١١٤ سورة) مع التفسير الميسر وبيانات الأجزاء '
-              'والأحزاب مرة واحدة، ثم يعمل التطبيق دون إنترنت.',
+              L10n.formatDigits(
+                'حمّل نص المصحف (١١٤ سورة) مع التفسير الميسر وبيانات الأجزاء '
+                'والأحزاب مرة واحدة، ثم يعمل التطبيق دون إنترنت.',
+              ),
               style: TextStyle(color: cs.onTertiaryContainer),
             ),
             const SizedBox(height: 12),

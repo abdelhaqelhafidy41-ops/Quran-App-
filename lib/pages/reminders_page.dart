@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/prayer_times.dart' show formatClock;
+import '../data/surahs.dart' show toArabicDigits;
 import '../services/adhan_service.dart';
 import '../state/app_state.dart';
 
@@ -149,7 +150,8 @@ class RemindersPage extends StatelessWidget {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('الأيام البيض'),
-                subtitle: const Text('١٣ و١٤ و١٥ من كل شهر هجري'),
+                subtitle: Text(
+                    '${toArabicDigits(13)} و${toArabicDigits(14)} و${toArabicDigits(15)} من كل شهر هجري'),
                 value: app.remindWhite,
                 onChanged: app.setRemindWhite,
               ),

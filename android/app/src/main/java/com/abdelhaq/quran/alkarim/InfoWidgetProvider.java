@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.widget.RemoteViews;
@@ -68,7 +69,10 @@ public abstract class InfoWidgetProvider extends AppWidgetProvider {
         applySize(c, mgr, rv, id);
         Intent launch = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
         if (launch != null) {
-            rv.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(c, 0, launch,
+            String target = "today".equals(key()) ? "prayer" : key();
+            launch.putExtra("quran.widgetTarget", target);
+            launch.setData(Uri.parse("quran-widget://open/" + target + "/" + id));
+            rv.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(c, id, launch,
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         }
         mgr.updateAppWidget(id, rv);
@@ -81,7 +85,7 @@ public abstract class InfoWidgetProvider extends AppWidgetProvider {
         int height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110);
         int big = Math.max(16, Math.min(28, Math.min(width / 11, height / 4)));
         int small = Math.max(10, Math.min(14, Math.min(width / 18, height / 8)));
-        int padDp = Math.max(8, Math.min(16, Math.min(width, height) / 12));
+        int padDp = Math.max(4, Math.min(12, Math.min(width, height) / 10));
         int pad = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, padDp,
                 c.getResources().getDisplayMetrics());
         rv.setViewPadding(R.id.w_root, pad, pad, pad, pad);

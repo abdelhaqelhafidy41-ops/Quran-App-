@@ -79,16 +79,29 @@ class _SurahListPageState extends State<SurahListPage> {
           const DownloadCard(),
           if (app.lastSurah != null && _query.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Card(
-                color: cs.secondaryContainer,
+                color: cs.primary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  side: BorderSide(color: const Color(0xFFD6B66D).withOpacity(.75)),
+                ),
                 child: ListTile(
-                  leading: const Icon(Icons.auto_stories),
-                  title: Text(tr('متابعة القراءة: سورة {n}',
-                      {'n': allSurahs[app.lastSurah! - 1].arabic})),
-                  subtitle: Text(tr('الآية {n}',
-                      {'n': toArabicDigits(app.lastAyah ?? 1)})),
-                  trailing: Icon(iconForward),
+                  leading: CircleAvatar(
+                    backgroundColor: const Color(0xFFD6B66D),
+                    foregroundColor: cs.primary,
+                    child: const Icon(Icons.auto_stories),
+                  ),
+                  title: Text(
+                    tr('متابعة القراءة: سورة {n}',
+                        {'n': allSurahs[app.lastSurah! - 1].arabic}),
+                    style: TextStyle(color: cs.onPrimary, fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    tr('الآية {n}', {'n': toArabicDigits(app.lastAyah ?? 1)}),
+                    style: TextStyle(color: cs.onPrimary.withOpacity(.82)),
+                  ),
+                  trailing: Icon(iconForward, color: const Color(0xFFD6B66D)),
                   onTap: () => _open(allSurahs[app.lastSurah! - 1],
                       ayah: app.lastAyah),
                 ),
@@ -96,27 +109,50 @@ class _SurahListPageState extends State<SurahListPage> {
             ),
           Expanded(
             child: ListView.separated(
+              padding: const EdgeInsets.only(top: 5, bottom: 12),
               itemCount: list.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
+              separatorBuilder: (_, __) => const SizedBox(height: 5),
               itemBuilder: (context, i) {
                 final s = list[i];
                 final available = app.repo.hasSurah(s.number);
-                return ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: cs.primaryContainer,
-                    foregroundColor: cs.onPrimaryContainer,
-                    child: Text(toArabicDigits(s.number)),
+                return Card(
+                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                  color: cs.surface,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(color: cs.outlineVariant.withOpacity(.4)),
                   ),
-                  title: Text(s.arabic,
-                      style: const TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.w600)),
-                  subtitle: Text(
-                      '${s.english} • ${s.typeLabel} • ${tr('{n} آية', {'n': toArabicDigits(s.ayahCount)})}'),
-                  trailing: available
-                      ? Icon(iconForward)
-                      : Icon(Icons.cloud_off_outlined,
-                          color: cs.outline, size: 20),
-                  onTap: () => _open(s),
+                  child: ListTile(
+                    leading: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: cs.primaryContainer,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                            color: const Color(0xFFD6B66D).withOpacity(.7)),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        toArabicDigits(s.number),
+                        style: TextStyle(
+                          color: cs.onPrimaryContainer,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    title: Text(s.arabic,
+                        style: const TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.w700)),
+                    subtitle: Text(
+                        '${s.english} • ${s.typeLabel} • ${tr('{n} آية', {'n': toArabicDigits(s.ayahCount)})}'),
+                    trailing: available
+                        ? Icon(iconForward, color: cs.primary)
+                        : Icon(Icons.cloud_off_outlined,
+                            color: cs.outline, size: 20),
+                    onTap: () => _open(s),
+                  ),
                 );
               },
             ),

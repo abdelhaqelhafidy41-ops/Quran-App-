@@ -23,13 +23,33 @@ class MorePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
+    final cs = Theme.of(context).colorScheme;
     Widget tile(IconData icon, String title, String subtitle, Widget page) =>
-        ListTile(
-          leading: Icon(icon),
-          title: Text(title),
-          subtitle: Text(subtitle),
-          trailing: Icon(iconForward),
-          onTap: () => _open(context, page),
+        Card(
+          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          color: cs.surface,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: cs.outlineVariant.withOpacity(.45)),
+          ),
+          child: ListTile(
+            leading: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: cs.primaryContainer,
+                shape: BoxShape.circle,
+                border: Border.all(
+                    color: const Color(0xFFD6B66D).withOpacity(.65)),
+              ),
+              child: Icon(icon, color: cs.onPrimaryContainer, size: 21),
+            ),
+            title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(subtitle),
+            trailing: Icon(iconForward, color: cs.primary),
+            onTap: () => _open(context, page),
+          ),
         );
 
     return Scaffold(

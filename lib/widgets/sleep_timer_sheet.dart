@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../audio/audio_controller.dart';
 import '../data/surahs.dart';
+import '../l10n/l10n.dart';
 
 /// «١٢:٣٠» أو «٤٥ ثانية» للمدة المتبقية على المؤقّت.
 String sleepLabel(Duration d) {
@@ -9,8 +10,8 @@ String sleepLabel(Duration d) {
   final h = d.inHours;
   final m = d.inMinutes.remainder(60);
   final s = d.inSeconds.remainder(60);
-  final mm = toArabicDigits(m).padLeft(2, '٠');
-  final ss = toArabicDigits(s).padLeft(2, '٠');
+  final mm = L10n.formatDigits(m.toString().padLeft(2, '0'));
+  final ss = L10n.formatDigits(s.toString().padLeft(2, '0'));
   return h > 0 ? '${toArabicDigits(h)}:$mm:$ss' : '$mm:$ss';
 }
 

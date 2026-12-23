@@ -151,10 +151,5 @@ final List<Surah> allSurahs = List<Surah>.generate(_raw.length, (i) {
   );
 });
 
-/// يحوّل الأرقام اللاتينية إلى أرقام هندية عربية (٠١٢٣...) في العربية، وتبقى
-/// لاتينية في الإنجليزية والفرنسية.
-String toArabicDigits(int n) {
-  if (!L10n.isAr) return n.toString();
-  const d = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-  return n.toString().split('').map((c) => d[int.parse(c)]).join();
-}
+/// ينسّق الأرقام بحسب تفضيل المستخدم؛ والافتراضي يتبع لغة الواجهة.
+String toArabicDigits(int n) => L10n.formatDigits(n.toString());

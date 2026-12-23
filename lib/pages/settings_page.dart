@@ -80,13 +80,7 @@ class SettingsPage extends StatelessWidget {
   /// «٠٫٧٥×» في العربية و«0.75×» في غيرها.
   static String _speed(double v) {
     final s = v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v';
-    return '${arabicDigitsLike(s.replaceAll('.', L10n.isAr ? '٫' : '.'))}×';
-  }
-
-  static String arabicDigitsLike(String s) {
-    if (!L10n.isAr) return s;
-    const d = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-    return s.replaceAllMapped(RegExp(r'\d'), (m) => d[int.parse(m[0]!)]);
+    return '${L10n.formatDigits(s.replaceAll('.', L10n.isAr ? '٫' : '.'))}×';
   }
 
   @override
@@ -120,6 +114,40 @@ class SettingsPage extends StatelessWidget {
               tr('تُترجم واجهة التطبيق فقط؛ القرآن والأذكار ونصوص التسبيح وأسماء السور والقرّاء تبقى كما هي.'),
               style: TextStyle(
                   fontSize: 12, color: Theme.of(context).colorScheme.outline),
+            ),
+          ),
+
+          _header(context, tr('شكل الأرقام')),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: true,
+                  label: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(tr('أرقام عربية')),
+                      const SizedBox(width: 6),
+                      const Text('١٢٣'),
+                    ],
+                  ),
+                ),
+                ButtonSegment(
+                  value: false,
+                  label: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(tr('أرقام إنجليزية')),
+                      const SizedBox(width: 6),
+                      const Text('123'),
+                    ],
+                  ),
+                ),
+              ],
+              selected: {app.useArabicIndicDigits},
+              onSelectionChanged: (s) => app.setUseArabicIndicDigits(s.first),
             ),
           ),
 

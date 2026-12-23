@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../data/prayer_times.dart';
+import '../l10n/l10n.dart';
 import '../services/adhan_service.dart';
 import '../state/app_state.dart';
 import '../widgets/location_actions.dart';
@@ -125,7 +126,8 @@ class _PrayerPageState extends State<PrayerPage> {
                 decoration: const InputDecoration(border: OutlineInputBorder()),
                 items: [
                   for (final m in calcMethods)
-                    DropdownMenuItem(value: m.id, child: Text(m.name)),
+                    DropdownMenuItem(
+                        value: m.id, child: Text(L10n.formatDigits(m.name))),
                 ],
                 onChanged: (v) {
                   if (v != null) app.setPrayerMethod(v);
@@ -333,7 +335,7 @@ class _PrayerPageState extends State<PrayerPage> {
           child: ListTile(
             leading: const Icon(Icons.location_on),
             title: Text(app.placeName ?? 'موقعي'),
-            subtitle: Text('${method.name} • $zoneNote'),
+            subtitle: Text('${L10n.formatDigits(method.name)} • $zoneNote'),
             trailing: const Icon(Icons.edit_location_alt_outlined),
             onTap: () => LocationActions.pickCity(context, app),
           ),
