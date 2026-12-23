@@ -55,7 +55,10 @@ public class AdhanReceiver extends BroadcastReceiver {
     static void fire(Context c, int id, String title, String body, long when) {
         AdhanSettings s = AdhanSettings.load(c);
 
-        if (s.sound == AdhanSettings.SOUND_FULL && (hasCustomSound(c) || s.hasVoiceFile())) {
+        boolean playFull = s.sound == AdhanSettings.SOUND_FULL
+                && (hasCustomSound(c) || s.hasVoiceFile());
+        boolean playTwoTakbirs = s.sound == AdhanSettings.SOUND_TWO_TAKBIRS;
+        if (playFull || playTwoTakbirs) {
             try {
                 Intent play = new Intent(c, AdhanPlayerService.class)
                         .setAction(AdhanPlayerService.ACTION_PLAY)
@@ -66,9 +69,14 @@ public class AdhanReceiver extends BroadcastReceiver {
                 c.startForegroundService(play);
                 return;
             } catch (Exception e) {
-                // لم يُسمح ببدء خدمة أمامية الآن: نستخدم صوت القناة الاحتياطي.
-                AdhanNotifications.notify(c, id,
-                        AdhanNotifications.fallback(c, title, body, when));
+                // عند تعذر الخدمة: لا نشغّل ملف الأذان الكامل بدل التكبيرتين.
+                if (playTwoTakbirs) {
+                    AdhanNotifications.notify(c, id, AdhanNotifications.prayerAlert(c,
+                            AdhanNotifications.CH_TONE, title, body, when, false));
+                } else {
+                    AdhanNotifications.notify(c, id,
+                            AdhanNotifications.fallback(c, title, body, when));
+                }
                 return;
             }
         }

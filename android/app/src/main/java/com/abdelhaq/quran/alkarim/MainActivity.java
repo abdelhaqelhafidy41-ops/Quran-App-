@@ -1,9 +1,11 @@
 package com.abdelhaq.quran.alkarim;
 
 import android.Manifest;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.hardware.GeomagneticField;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -75,6 +77,87 @@ public class MainActivity extends FlutterActivity {
 
         app = new AppBridge(this);
         app.attach(flutterEngine.getDartExecutor().getBinaryMessenger());
+
+        new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(), "quran/app_platform")
+                .setMethodCallHandler(new MethodChannel.MethodCallHandler() {
+                    @Override
+                    public void onMethodCall(MethodCall call, MethodChannel.Result result) {
+                        if ("getLauncherIcon".equals(call.method)) {
+                            String id = getSharedPreferences("app_platform", MODE_PRIVATE)
+                                    .getString("launcherIcon", "green");
+                            result.success(id);
+                            return;
+                        }
+                        if ("setLauncherIcon".equals(call.method)) {
+                            String id = call.argument("id");
+                            String[] ids = {"green", "blue", "violet", "teal"};
+                            String[] aliases = {
+                                    ".LauncherIconGreen", ".LauncherIconBlue",
+                                    ".LauncherIconViolet", ".LauncherIconTeal"
+                            };
+                            int selected = -1;
+                            for (int i = 0; i < ids.length; i++) {
+                                if (ids[i].equals(id)) selected = i;
+                            }
+                            if (selected < 0) {
+                                result.error("invalid_icon", "معرّف الأيقونة غير صالح", null);
+                                return;
+                            }
+                            try {
+                                PackageManager pm = getPackageManager();
+                                ComponentName chosen = new ComponentName(
+                                        MainActivity.this, getPackageName() + aliases[selected]);
+                                pm.setComponentEnabledSetting(chosen,
+                                        PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                                        PackageManager.DONT_KILL_APP);
+                                for (int i = 0; i < aliases.length; i++) {
+                                    if (i == selected) continue;
+                                    ComponentName other = new ComponentName(
+                                            MainActivity.this, getPackageName() + aliases[i]);
+                                    pm.setComponentEnabledSetting(other,
+                                            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                                            PackageManager.DONT_KILL_APP);
+                                }
+                                getSharedPreferences("app_platform", MODE_PRIVATE).edit()
+                                        .putString("launcherIcon", id).apply();
+                                result.success(true);
+                            } catch (Exception e) {
+                                result.error("icon_error", "تعذّر تغيير أيقونة التطبيق", null);
+                            }
+                            return;
+                        }
+                        if ("openExternal".equals(call.method)) {
+                            String raw = call.argument("url");
+                            if (raw == null) {
+                                result.error("invalid_url", "الرابط غير صالح", null);
+                                return;
+                            }
+                            Uri uri = Uri.parse(raw);
+                            String host = uri.getHost();
+                            String path = uri.getPath();
+                            boolean allowed = "https".equals(uri.getScheme())
+                                    && (("www.facebook.com".equals(host)
+                                            && "/nwr.ly.nwr.981889".equals(path))
+                                        || ("wa.me".equals(host)
+                                            && path != null
+                                            && path.startsWith("/212722287867")));
+                            if (!allowed) {
+                                result.error("blocked_url", "هذا الرابط غير مسموح", null);
+                                return;
+                            }
+                            try {
+                                startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                                result.success(true);
+                            } catch (android.content.ActivityNotFoundException e) {
+                                result.success(false);
+                            } catch (Exception e) {
+                                result.success(false);
+                            }
+                            return;
+                        }
+                        result.notImplemented();
+                    }
+                });
 
         new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(), CHANNEL)
                 .setMethodCallHandler(new MethodChannel.MethodCallHandler() {

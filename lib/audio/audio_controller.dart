@@ -12,8 +12,10 @@ import '../data/surahs.dart';
 /// التشغيل نفسه عبر MediaPlayer في أندرويد (QuranAudio.java).
 class AudioController extends ChangeNotifier {
   AudioController() {
-    _events = _eventChannel.receiveBroadcastStream().listen(_onEvent,
-        onError: (Object _) => _fail('تعذّر تشغيل التلاوة.'));
+    _events = _eventChannel.receiveBroadcastStream().listen(
+      _onEvent,
+      onError: (Object _) => _fail('تعذّر تشغيل التلاوة.'),
+    );
   }
 
   static const MethodChannel _method = MethodChannel('quran/audio');
@@ -294,11 +296,16 @@ class AudioController extends ChangeNotifier {
     cancelDownloads();
     reciter = r;
     await refreshDownloads();
-    if (wasPlaying && surah != null) {
+    final playableSurah = surah == null
+        ? null
+        : r.supportsSurah(surah)
+        ? surah
+        : r.supportedSurahs?.first;
+    if (wasPlaying && playableSurah != null) {
       if (wasAyahMode && r.hasAyahMode) {
-        await _playAyah(surah, ayah ?? 1);
+        await _playAyah(playableSurah, playableSurah == surah ? ayah ?? 1 : 1);
       } else {
-        await play(surah);
+        await play(playableSurah);
       }
     } else if (wasAyahMode && !r.hasAyahMode) {
       _leaveAyahMode();
@@ -319,7 +326,24 @@ class AudioController extends ChangeNotifier {
     notifyListeners();
   }
 
+  int? _findSupportedSurah(int current, int direction) {
+    for (
+      var surah = current + direction;
+      surah >= 1 && surah <= allSurahs.length;
+      surah += direction
+    ) {
+      if (reciter.supportsSurah(surah)) return surah;
+    }
+    return null;
+  }
+
   Future<void> play(int surah) async {
+    if (surah < 1 ||
+        surah > allSurahs.length ||
+        !reciter.supportsSurah(surah)) {
+      _fail('هذه السورة غير متاحة بصوت ${reciter.name}.');
+      return;
+    }
     _leaveAyahMode();
     await _start(
       surah,
@@ -349,8 +373,11 @@ class AudioController extends ChangeNotifier {
   }
 
   /// يبدأ التشغيل. [source] null = ملف السورة (المحمّل إن وُجد وإلا البث).
-  Future<void> _start(int surah,
-      {required String? source, required String title}) async {
+  Future<void> _start(
+    int surah, {
+    required String? source,
+    required String title,
+  }) async {
     currentSurah = surah;
     loading = true;
     playing = false;
@@ -400,12 +427,14 @@ class AudioController extends ChangeNotifier {
     if (ayahMode && a != null) {
       if (a < allSurahs[s - 1].ayahCount) {
         await _playAyah(s, a + 1);
-      } else if (s < 114) {
-        await _playAyah(s + 1, 1);
+      } else {
+        final nextSurah = _findSupportedSurah(s, 1);
+        if (nextSurah != null) await _playAyah(nextSurah, 1);
       }
       return;
     }
-    if (s < 114) await play(s + 1);
+    final nextSurah = _findSupportedSurah(s, 1);
+    if (nextSurah != null) await play(nextSurah);
   }
 
   Future<void> previous() async {
@@ -415,12 +444,19 @@ class AudioController extends ChangeNotifier {
     if (ayahMode && a != null) {
       if (a > 1) {
         await _playAyah(s, a - 1);
-      } else if (s > 1) {
-        await _playAyah(s - 1, allSurahs[s - 2].ayahCount);
+      } else {
+        final previousSurah = _findSupportedSurah(s, -1);
+        if (previousSurah != null) {
+          await _playAyah(
+            previousSurah,
+            allSurahs[previousSurah - 1].ayahCount,
+          );
+        }
       }
       return;
     }
-    if (s > 1) await play(s - 1);
+    final previousSurah = _findSupportedSurah(s, -1);
+    if (previousSurah != null) await play(previousSurah);
   }
 
   Future<void> seek(Duration d) async {
@@ -459,8 +495,9 @@ class AudioController extends ChangeNotifier {
       _sleepExpired();
       return;
     }
-    if (autoNext && s != null && s < 114) {
-      play(s + 1);
+    final nextSurah = s == null ? null : _findSupportedSurah(s, 1);
+    if (autoNext && nextSurah != null) {
+      play(nextSurah);
     } else {
       notifyListeners();
     }
@@ -480,8 +517,14 @@ class AudioController extends ChangeNotifier {
     // نهاية السورة.
     if (sleepAfterSurah) {
       _sleepExpired();
-    } else if (autoNext && s < 114) {
-      _playAyah(s + 1, 1);
+    } else if (autoNext) {
+      final nextSurah = _findSupportedSurah(s, 1);
+      if (nextSurah != null) {
+        _playAyah(nextSurah, 1);
+      } else {
+        _leaveAyahMode();
+        notifyListeners();
+      }
     } else {
       _leaveAyahMode();
       notifyListeners();
@@ -491,7 +534,10 @@ class AudioController extends ChangeNotifier {
   // --------------------------------------------------------------- تنزيل
 
   Future<void> download(int surah) async {
-    if (_have.contains(surah) || downloading.containsKey(surah)) return;
+    if (!reciter.supportsSurah(surah) ||
+        _have.contains(surah) ||
+        downloading.containsKey(surah))
+      return;
     final r = reciter;
     final target = await _file(r, surah);
     await target.parent.create(recursive: true);
@@ -501,11 +547,13 @@ class AudioController extends ChangeNotifier {
     error = null;
     notifyListeners();
 
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 20);
     try {
       final req = await client.getUrl(Uri.parse(r.url(surah)));
       final resp = await req.close();
-      if (resp.statusCode != 200) throw HttpException('HTTP ${resp.statusCode}');
+      if (resp.statusCode != 200)
+        throw HttpException('HTTP ${resp.statusCode}');
       final total = resp.contentLength;
       final sink = tmp.openWrite();
       var got = 0;
@@ -552,7 +600,7 @@ class AudioController extends ChangeNotifier {
     _cancelBulk = false;
     notifyListeners();
     for (var s = 1; s <= 114 && !_cancelBulk; s++) {
-      if (_have.contains(s)) continue;
+      if (!reciter.supportsSurah(s) || _have.contains(s)) continue;
       await download(s);
       if (error != null) break;
     }

@@ -18,6 +18,8 @@ dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/takbir.mp3
   fonts:
     # خط «أميري قرآن» (رخصة OFL، انظر assets/OFL.txt)
     - family: AmiriQuran

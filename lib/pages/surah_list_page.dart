@@ -147,10 +147,29 @@ class _SurahListPageState extends State<SurahListPage> {
                             fontSize: 20, fontWeight: FontWeight.w700)),
                     subtitle: Text(
                         '${s.english} • ${s.typeLabel} • ${tr('{n} آية', {'n': toArabicDigits(s.ayahCount)})}'),
-                    trailing: available
-                        ? Icon(iconForward, color: cs.primary)
-                        : Icon(Icons.cloud_off_outlined,
-                            color: cs.outline, size: 20),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Tooltip(
+                          message: s.typeLabel,
+                          child: Icon(
+                            s.meccan
+                                ? Icons.landscape_outlined
+                                : Icons.location_city_outlined,
+                            color: cs.secondary,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        available
+                            ? Icon(iconForward, color: cs.primary)
+                            : Icon(
+                                Icons.cloud_off_outlined,
+                                color: cs.outline,
+                                size: 20,
+                              ),
+                      ],
+                    ),
                     onTap: () => _open(s),
                   ),
                 );

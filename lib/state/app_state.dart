@@ -26,6 +26,10 @@ class AppState extends ChangeNotifier {
   final QuranRepository repo;
   final AudioController audio;
 
+  /// معرّفات القراء المفضّلين، تُحفظ محليًا وتظهر أولًا في منتقي القراء.
+  final Set<String> favoriteReciterIds = <String>{};
+
+  static const _kFavoriteReciters = 'favoriteReciters';
   static const _kReciter = 'reciter';
   static const _kAutoNext = 'autoNext';
   static const _kSpeed = 'speed';
@@ -478,6 +482,9 @@ class AppState extends ChangeNotifier {
     try {
       final p = await SharedPreferences.getInstance();
       _prefs = p;
+      favoriteReciterIds
+        ..clear()
+        ..addAll(p.getStringList(_kFavoriteReciters) ?? const <String>[]);
       final t = p.getInt(_kTheme);
       if (t != null && t >= 0 && t < ThemeMode.values.length) {
         themeMode = ThemeMode.values[t];
@@ -1088,6 +1095,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void toggleFavoriteReciter(String id) {
+    if (!favoriteReciterIds.remove(id)) favoriteReciterIds.add(id);
+    _persist();
+    notifyListeners();
+  }
+
   void setAutoNext(bool v) {
     audio.setAutoNext(v);
     _persist();
@@ -1154,6 +1167,7 @@ class AppState extends ChangeNotifier {
         await p.setString(_kPlace, placeName ?? '');
       }
       await p.setString(_kReciter, audio.reciter.id);
+      await p.setStringList(_kFavoriteReciters, favoriteReciterIds.toList());
       await p.setString(_kPrayerMethod, prayerMethod);
       await p.setBool(_kHanafi, hanafi);
       await p.setString(_kPrayerAdj, prayerAdj.join(','));

@@ -96,6 +96,154 @@ class _PrayerPageState extends State<PrayerPage> {
     }
   }
 
+  Future<void> _selectPrayerMethod(BuildContext context, AppState app) async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) {
+        final cs = Theme.of(sheetContext).colorScheme;
+        final height = MediaQuery.sizeOf(sheetContext).height * 0.72;
+        return SizedBox(
+          height: height,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              4,
+              16,
+              16 + MediaQuery.paddingOf(sheetContext).bottom,
+            ),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: cs.primaryContainer,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Icon(Icons.calculate_outlined,
+                          color: cs.onPrimaryContainer),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('طريقة حساب المواقيت',
+                              style: Theme.of(sheetContext)
+                                  .textTheme
+                                  .titleLarge
+                                  ?.copyWith(fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 2),
+                          Text('اختر الطريقة المعتمدة في بلدك',
+                              style: TextStyle(color: cs.onSurfaceVariant)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: calcMethods.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) {
+                      final method = calcMethods[index];
+                      final isSelected = method.id == app.prayerMethod;
+                      final ishaDescription = method.isha > 0
+                          ? 'العشاء ${method.isha}°'
+                          : 'العشاء بعد المغرب بـ${method.ishaMinutes} دقيقة';
+                      return Material(
+                        color: isSelected
+                            ? cs.primaryContainer
+                            : cs.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(18),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () => Navigator.of(context).pop(method.id),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 12),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? cs.primary.withValues(alpha: 0.12)
+                                        : cs.surfaceContainerHighest,
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Icon(
+                                    Icons.access_time_rounded,
+                                    color: cs.primary,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        L10n.formatDigits(method.name),
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          color: isSelected
+                                              ? cs.onPrimaryContainer
+                                              : cs.onSurface,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        L10n.formatDigits(
+                                          'الفجر ${method.fajr}°  •  $ishaDescription',
+                                        ),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: isSelected
+                                              ? cs.onPrimaryContainer
+                                                  .withValues(alpha: 0.78)
+                                              : cs.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Icon(
+                                  isSelected
+                                      ? Icons.check_circle_rounded
+                                      : Icons.radio_button_unchecked_rounded,
+                                  color: isSelected
+                                      ? cs.primary
+                                      : cs.outlineVariant,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (selected != null) app.setPrayerMethod(selected);
+  }
+
   void _openSettings() {
     showModalBottomSheet<void>(
       context: context,
@@ -119,18 +267,62 @@ class _PrayerPageState extends State<PrayerPage> {
               Text('طريقة الحساب',
                   style: Theme.of(ctx).textTheme.titleMedium),
               const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                key: ValueKey(app.prayerMethod),
-                initialValue: app.prayerMethod,
-                isExpanded: true,
-                decoration: const InputDecoration(border: OutlineInputBorder()),
-                items: [
-                  for (final m in calcMethods)
-                    DropdownMenuItem(
-                        value: m.id, child: Text(L10n.formatDigits(m.name))),
-                ],
-                onChanged: (v) {
-                  if (v != null) app.setPrayerMethod(v);
+              Builder(
+                builder: (methodContext) {
+                  final method = calcMethodById(app.prayerMethod);
+                  final methodCs = Theme.of(methodContext).colorScheme;
+                  return Material(
+                    color: methodCs.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(18),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => _selectPrayerMethod(methodContext, app),
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: methodCs.outlineVariant),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 46,
+                              height: 46,
+                              decoration: BoxDecoration(
+                                color: methodCs.primaryContainer,
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                              child: Icon(Icons.calculate_outlined,
+                                  color: methodCs.onPrimaryContainer),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    L10n.formatDigits(method.name),
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w700),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    'اضغط لتغيير طريقة الحساب',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: methodCs.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(Icons.keyboard_arrow_down_rounded,
+                                color: methodCs.primary),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
                 },
               ),
               SwitchListTile(

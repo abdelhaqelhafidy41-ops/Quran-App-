@@ -15,6 +15,9 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 
 /**
  * خدمة أمامية تشغّل صوت الأذان (res/raw/adhan) وقت الصلاة، فيُسمع كاملًا حتى والتطبيق
@@ -73,9 +76,14 @@ public class AdhanPlayerService extends Service {
                 startForeground(notifId, n);
             }
         } catch (Exception e) {
-            // لا نستطيع العمل كخدمة أمامية: نترك الصوت لقناة الإشعار الاحتياطية.
-            AdhanNotifications.notify(this, notifId,
-                    AdhanNotifications.fallback(this, title, body, when));
+            // لا نستطيع العمل كخدمة أمامية: لا نستبدل التكبيرتين بالأذان الكامل.
+            if (AdhanSettings.load(this).sound == AdhanSettings.SOUND_TWO_TAKBIRS) {
+                AdhanNotifications.notify(this, notifId, AdhanNotifications.prayerAlert(this,
+                        AdhanNotifications.CH_TONE, title, body, when, false));
+            } else {
+                AdhanNotifications.notify(this, notifId,
+                        AdhanNotifications.fallback(this, title, body, when));
+            }
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -90,7 +98,9 @@ public class AdhanPlayerService extends Service {
         AdhanSettings s = AdhanSettings.load(this);
         int res = AdhanReceiver.customSoundId(this);
         boolean useFile = s.hasVoiceFile();
-        if (res == 0 && !useFile) {
+        boolean twoTakbirs = s.sound == AdhanSettings.SOUND_TWO_TAKBIRS;
+        // ملف التكبيرتين مضمّن ضمن Flutter assets باسم assets/takbir.mp3.
+        if (!twoTakbirs && res == 0 && !useFile) {
             finish();
             return;
         }
@@ -129,7 +139,14 @@ public class AdhanPlayerService extends Service {
         try {
             player = new MediaPlayer();
             player.setAudioAttributes(attrs);
-            if (useFile) {
+            if (twoTakbirs) {
+                File audioFile = copyTwoTakbirsAsset();
+                if (audioFile == null || !audioFile.isFile()) {
+                    finish();
+                    return;
+                }
+                player.setDataSource(audioFile.getAbsolutePath());
+            } else if (useFile) {
                 player.setDataSource(s.voicePath);
             } else {
                 AssetFileDescriptor afd = getResources().openRawResourceFd(res);
@@ -168,6 +185,27 @@ public class AdhanPlayerService extends Service {
 
         if (s.vibrate) AdhanNotifications.vibrate(this);
         handler.postDelayed(safetyStop, MAX_PLAY_MS);
+    }
+
+    /** ينسخ ملف التكبيرتين المضمّن في Flutter assets إلى ملف مؤقت للتشغيل. */
+    private File copyTwoTakbirsAsset() throws Exception {
+        File output = new File(getCacheDir(), "two-takbirs.mp3");
+        byte[] buffer = new byte[8192];
+        long totalBytes = 0;
+        try (InputStream in = getAssets().open("flutter_assets/assets/takbir.mp3");
+             FileOutputStream out = new FileOutputStream(output, false)) {
+            int count;
+            while ((count = in.read(buffer)) != -1) {
+                out.write(buffer, 0, count);
+                totalBytes += count;
+            }
+            out.flush();
+        }
+        if (totalBytes == 0) {
+            output.delete();
+            return null;
+        }
+        return output;
     }
 
     private void releaseResources() {

@@ -13,6 +13,7 @@ final class AdhanSettings {
     static final int SOUND_FULL = 0;   // الأذان كاملًا
     static final int SOUND_TONE = 1;   // نغمة إشعار قصيرة
     static final int SOUND_SILENT = 2; // إشعار بلا صوت
+    static final int SOUND_TWO_TAKBIRS = 3; // التكبيرتان فقط
 
     private static final String PREFS = "adhan_settings";
 
@@ -40,7 +41,7 @@ final class AdhanSettings {
     static AdhanSettings load(Context c) {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         AdhanSettings s = new AdhanSettings();
-        s.sound = clampInt(p.getInt("sound", SOUND_FULL), SOUND_FULL, SOUND_SILENT);
+        s.sound = clampInt(p.getInt("sound", SOUND_FULL), SOUND_FULL, SOUND_TWO_TAKBIRS);
         s.volume = Math.max(0.05f, Math.min(1f, p.getFloat("volume", 1f)));
         s.alarmStream = p.getBoolean("alarmStream", true);
         s.vibrate = p.getBoolean("vibrate", true);
@@ -52,7 +53,7 @@ final class AdhanSettings {
     static void save(Context c, int sound, double volume, boolean alarmStream,
                      boolean vibrate, boolean reminderSound, String voicePath) {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putInt("sound", clampInt(sound, SOUND_FULL, SOUND_SILENT))
+                .putInt("sound", clampInt(sound, SOUND_FULL, SOUND_TWO_TAKBIRS))
                 .putFloat("volume", (float) Math.max(0.05, Math.min(1.0, volume)))
                 .putBoolean("alarmStream", alarmStream)
                 .putBoolean("vibrate", vibrate)

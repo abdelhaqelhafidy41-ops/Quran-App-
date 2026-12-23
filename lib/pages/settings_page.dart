@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../data/quran_repository.dart';
-import '../data/reciters.dart';
+import '../widgets/reciter_picker.dart';
 import '../data/surahs.dart';
 import '../data/tafsir_edition.dart';
 import '../l10n/l10n.dart';
 import '../services/app_service.dart';
 import '../state/app_state.dart';
 import '../widgets/download_card.dart';
+import '../widgets/launcher_icon_picker.dart';
 import 'downloads_page.dart';
+import 'legal_info_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -179,6 +181,8 @@ class SettingsPage extends StatelessWidget {
             value: app.sepia,
             onChanged: app.setSepia,
           ),
+          _header(context, tr('تخصيص التطبيق')),
+          const LauncherIconPicker(),
 
           _header(context, tr('القراءة')),
           ListTile(
@@ -263,20 +267,11 @@ class SettingsPage extends StatelessWidget {
           _header(context, tr('التلاوة')),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: DropdownButtonFormField<String>(
-              initialValue: app.audio.reciter.id,
-              decoration: InputDecoration(
-                labelText: tr('القارئ'),
-                prefixIcon: const Icon(Icons.record_voice_over),
-                border: const OutlineInputBorder(),
-              ),
-              items: [
-                for (final r in reciters)
-                  DropdownMenuItem(value: r.id, child: Text(r.name)),
-              ],
-              onChanged: (id) {
-                if (id != null) app.setReciter(reciterById(id));
-              },
+            child: ReciterPicker(
+              selectedReciter: app.audio.reciter,
+              favoriteReciterIds: app.favoriteReciterIds,
+              onToggleFavorite: app.toggleFavoriteReciter,
+              onSelected: app.setReciter,
             ),
           ),
           SwitchListTile(
@@ -400,6 +395,34 @@ class SettingsPage extends StatelessWidget {
             subtitle: Text(tr(
                 'الإصدار 1.0.0\nنص المصحف والتفسير: api.alquran.cloud')),
             isThreeLine: true,
+          ),
+          _header(context, tr('الخصوصية والدعم')),
+          ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: Text(tr('سياسة الخصوصية')),
+            subtitle: Text(tr('تعرّف على البيانات التي يستخدمها التطبيق وكيفية التحكم بها')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const LegalInfoPage(kind: LegalInfoKind.privacy),
+            )),
+          ),
+          ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: Text(tr('شروط الاستخدام')),
+            subtitle: Text(tr('معلومات مهمة حول استخدام التطبيق ومواقيت الصلاة')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const LegalInfoPage(kind: LegalInfoKind.terms),
+            )),
+          ),
+          ListTile(
+            leading: const Icon(Icons.support_agent_outlined),
+            title: Text(tr('الدعم الفني')),
+            subtitle: Text(tr('تواصل معنا عبر واتساب أو زر صفحة فيسبوك')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const LegalInfoPage(kind: LegalInfoKind.support),
+            )),
           ),
         ],
       ),

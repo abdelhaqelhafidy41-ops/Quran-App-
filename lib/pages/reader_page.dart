@@ -37,10 +37,11 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
   /// السورة الطويلة إلى فقرات كبيرة فقط ليبقى التمرير سلسًا (يُبنى المرئي منها فقط).
   static const _chunkChars = 2500;
 
-  final ScrollController _controller = ScrollController();
+  final PageController _pageController = PageController();
+  final Map<int, ScrollController> _pageScrollControllers = {};
+  int _currentPageIndex = 0;
 
-  /// مفتاح علامة نهاية كل آية (رقم الآية → مفتاح). نستعملها لمعرفة موضع الآية
-  /// داخل الفقرة المتصلة: بداية الآية N هي نهاية الآية N-1.
+  /// مفتاح علامة نهاية كل آية (رقم الآية → مفتاح) للانتقال إلى موضع محدد.
   final Map<int, GlobalKey> _keys = {};
   bool _restoring = false;
   AudioController? _audio;
@@ -68,8 +69,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     });
   }
 
-  /// أثناء التلاوة آية آية: نُبقي الآية الجارية ظاهرة. إن كانت ظاهرة أصلًا في
-  /// النصف العلوي لا نحرّك الشاشة؛ وإن لم تُبنَ بعد (فقرة بعيدة) ننتقل إليها.
+  /// أثناء التلاوة آية آية ننتقل للصفحة التي تحتوي الآية ونُبقيها ظاهرة.
   void _onCursor() {
     final c = _audio?.ayahCursor.value;
     if (!mounted || c == null || c ~/ 1000 != widget.surah.number || _restoring) {
@@ -84,80 +84,62 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
         final top = MediaQuery.paddingOf(context).top + kToolbarHeight;
         if (dy > top && dy < MediaQuery.sizeOf(context).height * 0.7) return;
       }
-      Scrollable.ensureVisible(ctx,
-          alignment: 0.3,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut);
-    } else if (ayah > 1) {
-      _restoreTo(ayah);
     }
+    _restoreTo(ayah);
   }
 
-  /// ينتقل إلى الآية المطلوبة. نقدّر الموضع بنسبة الحروف السابقة لها، ثم نقترب
-  /// تدريجيًا (للأعلى أو الأسفل) حتى تُبنى علامة الآية السابقة فنثبّتها بـ ensureVisible.
+  /// يفتح صفحة الآية المطلوبة مباشرة، ثم يمررها إلى الظهور داخل الصفحة عموديًا.
   void _restoreTo(int ayah) {
     _restoring = true;
     final ayahs = AppScope.of(context).repo.ayahs(widget.surah.number);
-    var fraction = 0.0;
-    if (ayahs != null && ayahs.isNotEmpty) {
-      var before = 0, total = 0;
-      for (var i = 0; i < ayahs.length; i++) {
-        final n = ayahs[i].text.length + 4;
-        if (i < ayah - 1) before += n;
-        total += n;
-      }
-      fraction = before / total;
+    if (ayahs == null || ayahs.isEmpty) {
+      _restoring = false;
+      return;
     }
-    final anchor = ayah - 1;
-
-    void attempt(int n) {
+    final ranges = _pageRanges(ayahs);
+    var targetPage = 0;
+    for (var i = 0; i < ranges.length; i++) {
+      final (start, end) = ranges[i];
+      if (ayah - 1 >= start && ayah - 1 < end) {
+        targetPage = i;
+        break;
+      }
+    }
+    if (_pageController.hasClients) _pageController.jumpToPage(targetPage);
+    _currentPageIndex = targetPage;
+    void reveal(int attempt) {
       if (!mounted) return;
-      final ctx = _keys[anchor]?.currentContext;
+      final ctx = _keys[ayah]?.currentContext;
       if (ctx != null) {
-        Scrollable.ensureVisible(ctx,
-            alignment: 0.05, duration: Duration.zero);
+        Scrollable.ensureVisible(ctx, alignment: 0.15, duration: Duration.zero);
         _restoring = false;
         AppScope.of(context).setLastRead(widget.surah.number, ayah);
-        return;
-      }
-      if (n >= 30 || !_controller.hasClients) {
-        _restoring = false;
-        return;
-      }
-      final pos = _controller.position;
-      double target;
-      if (n == 0) {
-        target = fraction * pos.maxScrollExtent;
+      } else if (attempt < 8) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => reveal(attempt + 1));
       } else {
-        // أصغر آية مبنية الآن تحدّد الاتجاه: إن كانت بعد الهدف نصعد، وإلا ننزل.
-        int? lowest;
-        for (final e in _keys.entries) {
-          if (e.value.currentContext == null) continue;
-          if (lowest == null || e.key < lowest) lowest = e.key;
-        }
-        final up = lowest != null && lowest > anchor;
-        target = _controller.offset +
-            (up ? -1 : 1) * pos.viewportDimension * 0.8;
+        _restoring = false;
       }
-      _controller.jumpTo(target.clamp(0.0, pos.maxScrollExtent).toDouble());
-      WidgetsBinding.instance.addPostFrameCallback((_) => attempt(n + 1));
     }
-
-    attempt(0);
+    WidgetsBinding.instance.addPostFrameCallback((_) => reveal(0));
   }
 
-  /// بعد توقف التمرير: نحفظ أول آية ظاهرة كآخر موضع قراءة.
+  /// بعد انتهاء التمرير نحفظ أول آية ظاهرة في الصفحة الحالية.
   void _updateLastRead() {
+    final app = AppScope.of(context);
+    final ayahs = app.repo.ayahs(widget.surah.number);
+    if (ayahs == null) return;
+    final ranges = _pageRanges(ayahs);
+    if (_currentPageIndex >= ranges.length) return;
+    final (start, end) = ranges[_currentPageIndex];
     final top = MediaQuery.paddingOf(context).top + kToolbarHeight + 8;
-    final ayahs = _keys.keys.toList()..sort();
-    for (final a in ayahs) {
+    for (var a = start + 1; a <= end; a++) {
       final ctx = _keys[a]?.currentContext;
       if (ctx == null) continue;
       final box = ctx.findRenderObject();
       if (box is! RenderBox || !box.attached) continue;
       final dy = box.localToGlobal(Offset.zero).dy;
       if (dy + box.size.height > top) {
-        AppScope.of(context).setLastRead(widget.surah.number, a);
+        app.setLastRead(widget.surah.number, a);
         return;
       }
     }
@@ -175,7 +157,10 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     _readTimer?.cancel();
     AppService.keepScreenOn(false);
     _audio?.ayahCursor.removeListener(_onCursor);
-    _controller.dispose();
+    _pageController.dispose();
+    for (final controller in _pageScrollControllers.values) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -300,8 +285,26 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     );
   }
 
-  /// يقسّم الآيات إلى فقرات متصلة: فقرة جديدة عند بداية جزء جديد (حيث نعرض شارة
-  /// الجزء) أو عند بلوغ [_chunkChars]. كل عنصر (بداية، نهاية) بفهرس صفري.
+  /// يقسّم الآيات إلى صفحات المصحف الفعلية، مع الرجوع إلى فقرات القراءة عند
+  /// عدم توفر بيانات الصفحات في النص الحالي.
+  List<(int, int)> _pageRanges(List<Ayah> ayahs) {
+    if (ayahs.isEmpty) return const [];
+    if (ayahs.first.page <= 0) return _chunks(ayahs);
+    final out = <(int, int)>[];
+    var start = 0;
+    var page = ayahs.first.page;
+    for (var i = 1; i < ayahs.length; i++) {
+      if (ayahs[i].page != page) {
+        out.add((start, i));
+        start = i;
+        page = ayahs[i].page;
+      }
+    }
+    out.add((start, ayahs.length));
+    return out;
+  }
+
+  /// يقسّم النص إلى فقرات عند غياب ترقيم صفحات المصحف.
   List<(int, int)> _chunks(List<Ayah> ayahs) {
     final out = <(int, int)>[];
     var start = 0;
@@ -318,6 +321,41 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     }
     if (start < ayahs.length) out.add((start, ayahs.length));
     return out;
+  }
+
+  ScrollController _scrollControllerForPage(int index) =>
+      _pageScrollControllers.putIfAbsent(index, ScrollController.new);
+
+  void _openSurah(int number) {
+    if (number < 1 || number > allSurahs.length || number == widget.surah.number) return;
+    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+      builder: (_) => ReaderPage(surah: allSurahs[number - 1]),
+    ));
+  }
+
+  void _showSurahPicker() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView.builder(
+          itemCount: allSurahs.length,
+          itemBuilder: (ctx, index) {
+            final surah = allSurahs[index];
+            return ListTile(
+              leading: CircleAvatar(child: Text(toArabicDigits(surah.number))),
+              title: Text(surah.arabic),
+              subtitle: Text('${surah.typeLabel} • ${toArabicDigits(surah.ayahCount)} آية'),
+              selected: surah.number == widget.surah.number,
+              onTap: () {
+                Navigator.pop(ctx);
+                _openSurah(surah.number);
+              },
+            );
+          },
+        ),
+      ),
+    );
   }
 
   /// ضبط التلاوة آية آية: تكرار كل آية، وبيان من يدعمها من القرّاء.
@@ -381,14 +419,53 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     final cs = Theme.of(context).colorScheme;
     final paper = app.sepia && Theme.of(context).brightness == Brightness.light;
     final textColor = paper ? const Color(0xFF3B2F1E) : cs.onSurface;
-    final chunks = ayahs == null ? const <(int, int)>[] : _chunks(ayahs);
+    final pages = ayahs == null ? const <(int, int)>[] : _pageRanges(ayahs);
 
     return Scaffold(
       backgroundColor: paper ? const Color(0xFFF4ECD8) : null,
       bottomNavigationBar: const MiniPlayer(),
       appBar: AppBar(
-        title: Text(tr('سورة {name}', {'name': s.arabic})),
+        title: InkWell(
+          onTap: _showSurahPicker,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(tr('سورة {name}', {'name': s.arabic}),
+                      overflow: TextOverflow.ellipsis),
+                ),
+                const SizedBox(width: 4),
+                Tooltip(
+                  message: s.typeLabel,
+                  child: Icon(
+                    s.meccan
+                        ? Icons.landscape_outlined
+                        : Icons.location_city_outlined,
+                    color: Theme.of(context).colorScheme.secondary,
+                    size: 19,
+                  ),
+                ),
+                const Icon(Icons.arrow_drop_down),
+              ],
+            ),
+          ),
+        ),
         actions: [
+          IconButton(
+            tooltip: tr('السورة السابقة'),
+            icon: const Icon(Icons.arrow_back),
+            onPressed: s.number > 1 ? () => _openSurah(s.number - 1) : null,
+          ),
+          IconButton(
+            tooltip: tr('السورة التالية'),
+            icon: const Icon(Icons.arrow_forward),
+            onPressed: s.number < allSurahs.length
+                ? () => _openSurah(s.number + 1)
+                : null,
+          ),
           ListenableBuilder(
             listenable: app.audio,
             builder: (context, _) {
@@ -428,26 +505,36 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
                 if (n is ScrollEndNotification && !_restoring) _updateLastRead();
                 return false;
               },
-              child: ListView.builder(
-                controller: _controller,
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                itemCount: chunks.length + 1,
-                itemBuilder: (context, i) {
-                  if (i == 0) return _SurahHeader(surah: s);
-                  final (start, end) = chunks[i - 1];
+              child: PageView.builder(
+                controller: _pageController,
+                itemCount: pages.length,
+                onPageChanged: (index) {
+                  _lastActivity = DateTime.now();
+                  setState(() => _currentPageIndex = index);
+                  if (index >= 0 && index < pages.length) {
+                    AppScope.of(context).setLastRead(
+                        s.number, pages[index].$1 + 1);
+                  }
+                },
+                itemBuilder: (context, index) {
+                  final (start, end) = pages[index];
                   final first = ayahs[start];
                   final newJuz = first.juz > 0 &&
                       (start == 0 || ayahs[start - 1].juz != first.juz) &&
                       !(start == 0 && first.juz == 1 && s.number == 1);
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                  return ListView(
+                    controller: _scrollControllerForPage(index),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     children: [
+                      if (index == 0) _SurahHeader(surah: s),
                       if (newJuz)
                         Padding(
                           padding: const EdgeInsets.only(top: 8, bottom: 4),
                           child: Center(
                             child: Chip(
-                              label: Text(tr('الجزء {n}', {'n': toArabicDigits(first.juz)})),
+                              label: Text(tr('الجزء {n}', {
+                                'n': toArabicDigits(first.juz),
+                              })),
                               visualDensity: VisualDensity.compact,
                             ),
                           ),
@@ -461,6 +548,19 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
                         textColor: textColor,
                         onTap: (n, text) => _openAyahSheet(app, n, text),
                       ),
+                      if (first.page > 0)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 16),
+                          child: Center(
+                            child: Text(
+                              tr('صفحة {n}', {'n': toArabicDigits(first.page)}),
+                              style: TextStyle(
+                                color: cs.outline,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
                   );
                 },

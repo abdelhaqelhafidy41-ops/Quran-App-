@@ -145,6 +145,9 @@ class _AdhanSettingsPageState extends State<AdhanSettingsPage>
                     enabled: fullAvailable,
                     label: const Text('أذان كامل')),
                 const ButtonSegment(
+                    value: AdhanSound.twoTakbirs,
+                    label: Text('تكبيرتان')),
+                const ButtonSegment(
                     value: AdhanSound.tone, label: Text('نغمة')),
                 const ButtonSegment(
                     value: AdhanSound.silent, label: Text('صامت')),
@@ -153,7 +156,7 @@ class _AdhanSettingsPageState extends State<AdhanSettingsPage>
               onSelectionChanged: (s) => app.setAdhanSound(s.first),
             ),
           ),
-          if (!fullAvailable)
+          if (!fullAvailable && effectiveSound != AdhanSound.twoTakbirs)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
@@ -174,6 +177,9 @@ class _AdhanSettingsPageState extends State<AdhanSettingsPage>
                 _refresh();
               },
             ),
+          ],
+          if (effectiveSound == AdhanSound.full ||
+              effectiveSound == AdhanSound.twoTakbirs) ...[
             const SizedBox(height: 4),
             Row(
               children: [

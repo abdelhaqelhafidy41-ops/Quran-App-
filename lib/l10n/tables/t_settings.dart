@@ -102,6 +102,15 @@ const Map<String, (String, String)> tSettings = {
     'Tout ce que vous avez téléchargé pour tous les récitateurs sera supprimé.'
   ),
   'حذف الكل': ('Delete all', 'Tout supprimer'),
+  'تخصيص التطبيق': ('App customization', 'Personnalisation de l’application'),
+  'اختيار أيقونة التطبيق': ('Choose app icon', 'Choisir l’icône de l’application'),
+  'الخصوصية والدعم': ('Privacy and support', 'Confidentialité et assistance'),
+  'سياسة الخصوصية': ('Privacy policy', 'Politique de confidentialité'),
+  'تعرّف على البيانات التي يستخدمها التطبيق وكيفية التحكم بها': ('Learn what data the app uses and how to control it', 'Découvrez les données utilisées et comment les contrôler'),
+  'شروط الاستخدام': ('Terms of use', 'Conditions d’utilisation'),
+  'معلومات مهمة حول استخدام التطبيق ومواقيت الصلاة': ('Important information about using the app and prayer times', 'Informations importantes sur l’utilisation et les horaires de prière'),
+  'الدعم الفني': ('Technical support', 'Support technique'),
+  'تواصل معنا عبر واتساب أو زر صفحة فيسبوك': ('Contact us on WhatsApp or visit our Facebook page', 'Contactez-nous sur WhatsApp ou visitez notre page Facebook'),
   'التفاسير المتاحة': ('Available tafsirs', 'Tafsirs disponibles'),
   'نزّل تفسيرًا ثم اختره مفضلًا. يعمل بعد التنزيل دون إنترنت.': (
     'Download a tafsir, then select it as your preferred edition. It works offline after download.',

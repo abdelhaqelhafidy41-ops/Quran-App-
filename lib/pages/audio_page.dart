@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../data/reciters.dart';
 import '../data/surahs.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
+import '../widgets/reciter_picker.dart';
 
 /// التلاوة: بث مباشر أو تنزيل للاستماع دون إنترنت.
 class AudioPage extends StatefulWidget {
@@ -21,16 +21,26 @@ class _AudioPageState extends State<AudioPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr('تنزيل كل السور؟')),
-        content: Text(tr(
-            'سيُنزَّل المصحف كاملًا بصوت {name}، وقد يتجاوز حجمه عدة مئات من الميغابايت. يُفضّل استخدام شبكة Wi‑Fi.',
-            {'name': app.audio.reciter.name})), 
+        content: Text(
+          app.audio.reciter.surahCount == 114
+              ? tr(
+                  'سيُنزَّل المصحف كاملًا بصوت {name}، وقد يتجاوز حجمه عدة مئات من الميغابايت. يُفضّل استخدام شبكة Wi‑Fi.',
+                  {'name': app.audio.reciter.name},
+                )
+              : tr('سيُنزَّل المتاح من تلاوات {name} وعددها {count} سورة.', {
+                  'name': app.audio.reciter.name,
+                  'count': toArabicDigits(app.audio.reciter.surahCount),
+                }),
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(tr('إلغاء'))),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(tr('إلغاء')),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(tr('تنزيل'))),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(tr('تنزيل')),
+          ),
         ],
       ),
     );
@@ -47,7 +57,11 @@ class _AudioPageState extends State<AudioPage> {
       builder: (context, _) {
         final cs = Theme.of(context).colorScheme;
         final list = allSurahs
-            .where((s) => !_onlyDownloaded || audio.isDownloaded(s.number))
+            .where(
+              (s) =>
+                  audio.reciter.supportsSurah(s.number) &&
+                  (!_onlyDownloaded || audio.isDownloaded(s.number)),
+            )
             .toList();
 
         return Scaffold(
@@ -62,10 +76,14 @@ class _AudioPageState extends State<AudioPage> {
                 itemBuilder: (_) => [
                   if (!audio.bulkRunning)
                     PopupMenuItem(
-                        value: 'all', child: Text(tr('تنزيل كل السور'))),
+                      value: 'all',
+                      child: Text(tr('تنزيل كل السور')),
+                    ),
                   if (audio.bulkRunning || audio.downloading.isNotEmpty)
                     PopupMenuItem(
-                        value: 'cancel', child: Text(tr('إيقاف التنزيلات'))),
+                      value: 'cancel',
+                      child: Text(tr('إيقاف التنزيلات')),
+                    ),
                 ],
               ),
             ],
@@ -73,21 +91,12 @@ class _AudioPageState extends State<AudioPage> {
           body: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: DropdownButtonFormField<String>(
-                  initialValue: audio.reciter.id,
-                  decoration: const InputDecoration(
-                    labelText: 'القارئ',
-                    prefixIcon: Icon(Icons.record_voice_over),
-                    border: OutlineInputBorder(),
-                  ),
-                  items: [
-                    for (final r in reciters)
-                      DropdownMenuItem(value: r.id, child: Text(r.name)),
-                  ],
-                  onChanged: (id) {
-                    if (id != null) app.setReciter(reciterById(id));
-                  },
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                child: ReciterPicker(
+                  selectedReciter: audio.reciter,
+                  favoriteReciterIds: app.favoriteReciterIds,
+                  onToggleFavorite: app.toggleFavoriteReciter,
+                  onSelected: app.setReciter,
                 ),
               ),
               Padding(
@@ -96,7 +105,10 @@ class _AudioPageState extends State<AudioPage> {
                   children: [
                     Expanded(
                       child: Text(
-                        tr('المحمّل: {n} من ١١٤', {'n': toArabicDigits(audio.downloadedCount)}),
+                        tr('المحمّل: {n} من {total}', {
+                          'n': toArabicDigits(audio.downloadedCount),
+                          'total': toArabicDigits(audio.reciter.surahCount),
+                        }),
                         style: TextStyle(color: cs.outline),
                       ),
                     ),
@@ -138,17 +150,26 @@ class _AudioPageState extends State<AudioPage> {
                                       width: 18,
                                       height: 18,
                                       child: CircularProgressIndicator(
-                                          strokeWidth: 2))
-                                  : Icon(isCurrent && audio.playing
-                                      ? Icons.pause
-                                      : Icons.play_arrow),
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : Icon(
+                                      isCurrent && audio.playing
+                                          ? Icons.pause
+                                          : Icons.play_arrow,
+                                    ),
                             ),
-                            title: Text(s.arabic,
-                                style: const TextStyle(
-                                    fontSize: 18, fontWeight: FontWeight.w600)),
+                            title: Text(
+                              s.arabic,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                             subtitle: Text(
-                                '${toArabicDigits(s.number)} • ${toArabicDigits(s.ayahCount)} آية'
-                                '${have ? ' • محمّلة' : ''}'),
+                              '${toArabicDigits(s.number)} • ${toArabicDigits(s.ayahCount)} آية'
+                              '${have ? ' • محمّلة' : ''}',
+                            ),
                             trailing: _trailing(app, s.number, prog, have),
                             onTap: () {
                               if (isCurrent) {
@@ -181,7 +202,9 @@ class _AudioPageState extends State<AudioPage> {
               width: 28,
               height: 28,
               child: CircularProgressIndicator(
-                  value: prog >= 0 ? prog : null, strokeWidth: 2.5),
+                value: prog >= 0 ? prog : null,
+                strokeWidth: 2.5,
+              ),
             ),
             const Icon(Icons.close, size: 14),
           ],
