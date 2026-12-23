@@ -1,0 +1,25 @@
+name: my_app
+description: تطبيق القرآن الكريم
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  shared_preferences: ^2.3.2
+  path_provider: ^2.1.4
+  timezone: ^0.10.0
+
+flutter:
+  uses-material-design: true
+  fonts:
+    # خط «أميري قرآن» (رخصة OFL، انظر assets/OFL.txt)
+    - family: AmiriQuran
+      fonts:
+        - asset: assets/AmiriQuran-Regular.ttf

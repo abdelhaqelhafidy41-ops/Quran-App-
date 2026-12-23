@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «ربع الحزب» ۞: مربعان متداخلان بزاوية ٤٥° مع دائرة مركزية، ذهبي. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M19,19 L81,19 L81,81 L19,81 Z"
+        android:strokeColor="#FFE3C26B"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.4" />
+    <path
+        android:pathData="M50,6 L94,50 L50,94 L6,50 Z"
+        android:strokeColor="#FFE3C26B"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.4" />
+    <path
+        android:pathData="M33,50 a17,17 0 1,0 34,0 a17,17 0 1,0 -34,0"
+        android:strokeColor="#FFE3C26B"
+        android:strokeWidth="2.4" />
+    <path
+        android:fillColor="#FFE3C26B"
+        android:pathData="M46,50 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+</vector>
