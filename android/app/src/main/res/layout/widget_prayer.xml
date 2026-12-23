@@ -20,7 +20,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="الصلاة القادمة"
-            android:textColor="#CCFFFFFF"
+            android:textColor="#FFE3C26B"
             android:textSize="12sp" />
 
         <TextView
@@ -56,6 +56,9 @@
             android:id="@+id/w_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:background="@drawable/widget_chip"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="4dp"
             android:text="٣:١٥ م"
             android:textColor="#FFFFFFFF"
             android:textSize="20sp"

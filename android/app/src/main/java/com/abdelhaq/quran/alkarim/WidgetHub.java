@@ -24,6 +24,7 @@ final class WidgetHub {
 
     private static final Class<?>[] ALL = {
             PrayerWidgetProvider.class,
+            TodayPrayersWidgetProvider.class,
             WirdWidgetProvider.class,
             LastReadWidgetProvider.class,
             StatsWidgetProvider.class,

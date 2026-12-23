@@ -17,7 +17,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="مواقيت اليوم • مكة المكرمة"
-        android:textColor="#CCFFFFFF"
+        android:textColor="#FFE3C26B"
         android:textSize="12sp" />
 
     <LinearLayout
@@ -47,6 +47,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="٥:١٠"
+                android:background="@drawable/widget_chip"
+                android:paddingHorizontal="2dp"
+                android:paddingVertical="2dp"
                 android:textColor="#FFFFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -72,6 +75,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="٦:٣٠"
+                android:background="@drawable/widget_chip"
+                android:paddingHorizontal="2dp"
+                android:paddingVertical="2dp"
                 android:textColor="#FFFFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -97,6 +103,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="١٢:١٥"
+                android:background="@drawable/widget_chip"
+                android:paddingHorizontal="2dp"
+                android:paddingVertical="2dp"
                 android:textColor="#FFFFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -122,6 +131,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="٣:٤٥"
+                android:background="@drawable/widget_chip"
+                android:paddingHorizontal="2dp"
+                android:paddingVertical="2dp"
                 android:textColor="#FFFFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -147,6 +159,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="٦:٠٠"
+                android:background="@drawable/widget_chip"
+                android:paddingHorizontal="2dp"
+                android:paddingVertical="2dp"
                 android:textColor="#FFFFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -172,6 +187,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="٧:٢٠"
+                android:background="@drawable/widget_chip"
+                android:paddingHorizontal="2dp"
+                android:paddingVertical="2dp"
                 android:textColor="#FFFFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold" />

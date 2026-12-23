@@ -6,7 +6,9 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.os.SystemClock;
+import android.util.TypedValue;
 import android.widget.RemoteViews;
 
 import org.json.JSONArray;
@@ -22,9 +24,14 @@ public class PrayerWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager mgr, int[] ids) {
-        RemoteViews rv = build(context);
-        for (int id : ids) mgr.updateAppWidget(id, rv);
+        for (int id : ids) mgr.updateAppWidget(id, build(context, mgr.getAppWidgetOptions(id)));
         scheduleNext(context);
+    }
+
+    @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager mgr, int id, Bundle options) {
+        super.onAppWidgetOptionsChanged(context, mgr, id, options);
+        mgr.updateAppWidget(id, build(context, options));
     }
 
     @Override
@@ -53,7 +60,7 @@ public class PrayerWidgetProvider extends AppWidgetProvider {
         }
     }
 
-    private static RemoteViews build(Context c) {
+    private static RemoteViews build(Context c, Bundle options) {
         RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_prayer);
         JSONObject n = next(c);
         if (n == null) {
@@ -75,6 +82,21 @@ public class PrayerWidgetProvider extends AppWidgetProvider {
             } catch (Exception ignored) {
             }
         }
+        int width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 220);
+        int height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 100);
+        int mainSize = Math.max(17, Math.min(26, Math.min(width / 10, height / 4)));
+        int smallSize = Math.max(10, Math.min(14, Math.min(width / 18, height / 8)));
+        int padDp = Math.max(8, Math.min(16, Math.min(width, height) / 12));
+        int pad = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, padDp,
+                c.getResources().getDisplayMetrics());
+        rv.setViewPadding(R.id.w_root, pad, pad, pad, pad);
+        rv.setTextViewTextSize(R.id.w_label, TypedValue.COMPLEX_UNIT_SP, smallSize);
+        rv.setTextViewTextSize(R.id.w_name, TypedValue.COMPLEX_UNIT_SP, mainSize);
+        rv.setTextViewTextSize(R.id.w_place, TypedValue.COMPLEX_UNIT_SP, smallSize);
+        rv.setTextViewTextSize(R.id.w_time, TypedValue.COMPLEX_UNIT_SP, mainSize);
+        rv.setTextViewTextSize(R.id.w_remaining, TypedValue.COMPLEX_UNIT_SP, smallSize);
+        rv.setViewVisibility(R.id.w_place, height < 110 ? android.view.View.GONE : android.view.View.VISIBLE);
+
         Intent launch = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
         if (launch != null) {
             rv.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(c, 0, launch,

@@ -1,6 +1,9 @@
 package com.abdelhaq.quran.alkarim;
 
+import android.appwidget.AppWidgetManager;
 import android.content.Context;
+import android.os.Bundle;
+import android.util.TypedValue;
 import android.widget.RemoteViews;
 
 import org.json.JSONArray;
@@ -26,6 +29,23 @@ public class TodayPrayersWidgetProvider extends InfoWidgetProvider {
     @Override
     protected boolean perDay() {
         return true;
+    }
+
+    @Override
+    protected void applySize(Context c, AppWidgetManager mgr, RemoteViews rv, int id) {
+        Bundle options = mgr.getAppWidgetOptions(id);
+        int width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300);
+        int height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 100);
+        int titleSize = Math.max(10, Math.min(14, Math.min(width / 26, height / 8)));
+        int timeSize = Math.max(12, Math.min(16, Math.min(width / 24, height / 7)));
+        int nameSize = Math.max(9, timeSize - 2);
+        int padDp = Math.max(8, Math.min(14, Math.min(width, height) / 10));
+        int pad = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, padDp,
+                c.getResources().getDisplayMetrics());
+        rv.setViewPadding(R.id.w_root, pad, pad, pad, pad);
+        rv.setTextViewTextSize(R.id.w_title, TypedValue.COMPLEX_UNIT_SP, titleSize);
+        for (int viewId : NAMES) rv.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, nameSize);
+        for (int viewId : TIMES) rv.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, timeSize);
     }
 
     @Override

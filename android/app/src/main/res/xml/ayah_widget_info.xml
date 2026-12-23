@@ -3,7 +3,9 @@
     android:initialLayout="@layout/widget_ayah"
     android:previewLayout="@layout/widget_ayah"
     android:minHeight="110dp"
-    android:minWidth="250dp"
+    android:minWidth="220dp"
+    android:maxResizeWidth="420dp"
+    android:maxResizeHeight="260dp"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen" />

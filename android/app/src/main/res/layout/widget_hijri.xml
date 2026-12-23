@@ -17,7 +17,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="التاريخ الهجري"
-        android:textColor="#CCFFFFFF"
+        android:textColor="#FFE3C26B"
         android:textSize="12sp" />
 
     <TextView
