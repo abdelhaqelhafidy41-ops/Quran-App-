@@ -43,6 +43,11 @@ public class AdhanPlayerService extends Service {
     private AudioManager audio;
     private AudioFocusRequest focusRequest;
     private boolean finished;
+    private static volatile boolean adhanActive;
+
+    static boolean isAdhanActive() {
+        return adhanActive;
+    }
 
     private int notifId = 1;
     private String title;
@@ -60,6 +65,8 @@ public class AdhanPlayerService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        finished = false;
+        adhanActive = true;
         notifId = Math.max(1, intent.getIntExtra("id", 1));
         title = intent.getStringExtra("title");
         body = intent.getStringExtra("body");
@@ -76,6 +83,7 @@ public class AdhanPlayerService extends Service {
                 startForeground(notifId, n);
             }
         } catch (Exception e) {
+            adhanActive = false;
             // لا نستطيع العمل كخدمة أمامية: لا نستبدل التكبيرتين بالأذان الكامل.
             if (AdhanSettings.load(this).sound == AdhanSettings.SOUND_TWO_TAKBIRS) {
                 AdhanNotifications.notify(this, notifId, AdhanNotifications.prayerAlert(this,
@@ -88,7 +96,6 @@ public class AdhanPlayerService extends Service {
             return START_NOT_STICKY;
         }
 
-        finished = false;
         releaseResources();
         begin();
         return START_NOT_STICKY;
@@ -240,6 +247,9 @@ public class AdhanPlayerService extends Service {
     private void finish() {
         if (finished) return;
         finished = true;
+        adhanActive = false;
+        sendBroadcast(new Intent(AdhanLockScreenActivity.ACTION_CLOSE)
+                .setPackage(getPackageName()));
         releaseResources();
         try {
             stopForeground(Service.STOP_FOREGROUND_DETACH);

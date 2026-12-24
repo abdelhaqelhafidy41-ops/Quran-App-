@@ -69,7 +69,7 @@ public class MainActivity extends FlutterActivity {
     public void configureFlutterEngine(FlutterEngine flutterEngine) {
         super.configureFlutterEngine(flutterEngine);
 
-        audio = new QuranAudio(this);
+        audio = QuranAudio.getOrCreate(this);
         audio.attach(flutterEngine.getDartExecutor().getBinaryMessenger());
 
         adhan = new AdhanBridge(this);
@@ -327,7 +327,7 @@ public class MainActivity extends FlutterActivity {
     @Override
     protected void onDestroy() {
         stopCompass();
-        if (audio != null) audio.dispose();
+        if (audio != null) audio.detach();
         super.onDestroy();
     }
 

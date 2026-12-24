@@ -12,7 +12,6 @@ import 'settings_page.dart';
 import 'stats_page.dart';
 import 'tasbih_page.dart';
 import 'wird_page.dart';
-import 'zakat_page.dart';
 
 class MorePage extends StatelessWidget {
   const MorePage({super.key});
@@ -97,8 +96,6 @@ class MorePage extends StatelessWidget {
               const AdhkarPage()),
           tile(Icons.calendar_month, tr('التقويم الهجري'),
               tr('المناسبات وإمساكية رمضان'), const HijriPage()),
-          tile(Icons.calculate_outlined, tr('حاسبة الزكاة'),
-              tr('النصاب ومقدار زكاة المال'), const ZakatPage()),
           tile(Icons.radio_button_checked, tr('المسبحة'), tr('عدّاد الأذكار'),
               const TasbihPage()),
           tile(Icons.settings_outlined, tr('الإعدادات'),

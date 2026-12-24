@@ -8,4 +8,9 @@
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">?android:colorBackground</item>
     </style>
+    <style name="AdhanLockScreenTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#07182B</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
 </resources>

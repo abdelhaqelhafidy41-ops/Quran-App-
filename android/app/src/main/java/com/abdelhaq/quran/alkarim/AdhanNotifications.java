@@ -37,6 +37,7 @@ final class AdhanNotifications {
     private static final String CH_LEGACY = "adhan_alerts";
     private static final int ACCENT = 0xFF1B6B50;
     private static final int REQ_STOP = 4102;
+    private static final int REQ_LOCK_SCREEN = 4103;
     private static final long[] VIBRATION = {0, 500, 250, 500};
 
     private AdhanNotifications() {
@@ -139,6 +140,15 @@ final class AdhanNotifications {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
+    private static PendingIntent lockScreen(Context c) {
+        Intent intent = new Intent(c, AdhanLockScreenActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(c, REQ_LOCK_SCREEN, intent,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
     /** أساس مشترك: لون التطبيق، عنوان، سطر موجز، ونص موسّع (BigText). */
     private static Notification.Builder base(Context c, String channel, String title,
                                              String body, long when) {
@@ -172,6 +182,7 @@ final class AdhanNotifications {
     /** إشعار الخدمة الأمامية أثناء تشغيل الأذان (مستمر + زر إيقاف). */
     static Notification playing(Context c, String title, String body, long when) {
         Notification.Builder b = base(c, CH_PLAYBACK, title, body, when)
+                .setFullScreenIntent(lockScreen(c), true)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_ALARM)

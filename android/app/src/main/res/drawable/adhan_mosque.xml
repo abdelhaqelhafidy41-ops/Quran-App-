@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="360dp"
+    android:height="800dp"
+    android:viewportWidth="360"
+    android:viewportHeight="800">
+
+    <!-- سماء ليلية -->
+    <path android:fillColor="#07182B" android:pathData="M0,0h360v800H0z" />
+    <path android:fillColor="#102B40" android:pathData="M0,390 C55,350 93,374 138,345 C193,309 242,362 285,330 C315,308 338,319 360,301 L360,800 L0,800 Z" />
+
+    <!-- نجوم وهلال -->
+    <path android:fillColor="#F4D990" android:pathData="M44,83a2,2 0,1 0,4 0a2,2 0,1 0,-4 0 M103,142a1.7,1.7 0,1 0,3.4 0a1.7,1.7 0,1 0,-3.4 0 M286,98a2,2 0,1 0,4 0a2,2 0,1 0,-4 0 M321,190a1.5,1.5 0,1 0,3 0a1.5,1.5 0,1 0,-3 0 M61,256a1.6,1.6 0,1 0,3.2 0a1.6,1.6 0,1 0,-3.2 0 M255,225a1.6,1.6 0,1 0,3.2 0a1.6,1.6 0,1 0,-3.2 0 M142,67a1.4,1.4 0,1 0,2.8 0a1.4,1.4 0,1 0,-2.8 0" />
+    <path android:fillColor="#E8C66A" android:pathData="M273,122 C273,98 291,79 314,77 C305,83 300,93 300,105 C300,121 312,134 328,136 C323,140 316,143 308,143 C289,143 273,134 273,122 Z" />
+
+    <!-- مآذن بعيدة -->
+    <path android:fillColor="#17384A" android:pathData="M25,540 L25,372 Q25,359 38,346 Q51,359 51,372 L51,540 Z M29,366 Q38,353 47,366 Z M31,407 H45 V414 H31 Z M31,458 H45 V465 H31 Z" />
+    <path android:fillColor="#17384A" android:pathData="M307,536 L307,354 Q307,341 320,328 Q333,341 333,354 L333,536 Z M311,348 Q320,335 329,348 Z M313,396 H327 V403 H313 Z M313,449 H327 V456 H313 Z" />
+
+    <!-- أرضية المسجد وظلال المبنى -->
+    <path android:fillColor="#0A2132" android:pathData="M0,685 Q73,656 137,680 Q217,646 360,684 L360,800 L0,800 Z" />
+
+    <!-- بدن المسجد -->
+    <path android:fillColor="#174556" android:pathData="M67,608 Q67,594 82,594 H278 Q293,594 293,608 V800 H67 Z" />
+    <path android:fillColor="#1F5A61" android:pathData="M80,613 H280 V800 H80 Z" />
+    <path android:fillColor="#0B293B" android:pathData="M145,800 V688 Q145,638 180,621 Q215,638 215,688 V800 Z" />
+    <path android:fillColor="#E8C66A" android:pathData="M157,800 V696 Q157,657 180,644 Q203,657 203,696 V800 Z" />
+    <path android:fillColor="#102E40" android:pathData="M164,800 V700 Q164,672 180,660 Q196,672 196,700 V800 Z" />
+
+    <!-- قبة كبيرة -->
+    <path android:fillColor="#D6B66D" android:pathData="M122,608 C122,554 146,508 180,491 C214,508 238,554 238,608 Z" />
+    <path android:fillColor="#1B5960" android:pathData="M132,606 C132,558 151,522 180,505 C209,522 228,558 228,606 Z" />
+    <path android:fillColor="#E8C66A" android:pathData="M174,493 Q180,483 186,493 L183,478 L177,478 Z M178,478 L178,456 H182 V478 Z M175,456 Q180,449 185,456 L180,450 Z" />
+
+    <!-- مئذنتان أماميتان -->
+    <path android:fillColor="#D9BE7A" android:pathData="M38,704 V473 Q38,458 52,444 Q66,458 66,473 V704 Z M42,466 Q52,451 62,466 Z M43,511 H61 V518 H43 Z M43,572 H61 V579 H43 Z M43,632 H61 V639 H43 Z M49,444 V418 H55 V444 Z M47,418 Q52,409 57,418 L52,412 Z" />
+    <path android:fillColor="#D9BE7A" android:pathData="M294,704 V473 Q294,458 308,444 Q322,458 322,473 V704 Z M298,466 Q308,451 318,466 Z M299,511 H317 V518 H299 Z M299,572 H317 V579 H299 Z M299,632 H317 V639 H299 Z M305,444 V418 H311 V444 Z M303,418 Q308,409 313,418 L308,412 Z" />
+
+    <!-- شبابيك مضيئة -->
+    <path android:fillColor="#F2D78D" android:pathData="M99,646 Q99,629 110,629 Q121,629 121,646 V671 H99 Z M239,646 Q239,629 250,629 Q261,629 261,646 V671 H239 Z M105,711 Q105,694 116,694 Q127,694 127,711 V737 H105 Z M233,711 Q233,694 244,694 Q255,694 255,711 V737 H233 Z" />
+    <path android:fillColor="#285D62" android:pathData="M104,648 Q104,634 110,634 Q116,634 116,648 V665 H104 Z M244,648 Q244,634 250,634 Q256,634 256,648 V665 H244 Z M110,713 Q110,699 116,699 Q122,699 122,713 V731 H110 Z M238,713 Q238,699 244,699 Q250,699 250,713 V731 H238 Z" />
+
+    <!-- درجات المدخل وخط الأفق -->
+    <path android:fillColor="#D1B36C" android:pathData="M130,785 H230 V800 H130 Z M137,773 H223 V785 H137 Z M145,763 H215 V773 H145 Z" />
+    <path android:fillColor="#E8C66A" android:pathData="M0,779 Q79,751 137,769 M223,769 Q287,744 360,777" android:strokeColor="#E8C66A" android:strokeWidth="2" />
+</vector>

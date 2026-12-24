@@ -8,6 +8,9 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
@@ -34,15 +37,19 @@ public class PlaybackService extends Service {
 
     private NotificationManager notificationManager;
     private MediaSession session;
+    private Bitmap appArtwork;
+    private String appArtworkId;
 
     /** يعرض أو يحدّث الإشعار. يُستدعى من QuranAudio. */
-    static void update(Context c, String title, String subtitle, boolean playing, long positionMs) {
+    static void update(Context c, String title, String subtitle, boolean playing,
+                       long positionMs, long durationMs) {
         Intent i = new Intent(c, PlaybackService.class)
                 .setAction(ACTION_UPDATE)
                 .putExtra("title", title)
                 .putExtra("subtitle", subtitle)
                 .putExtra("playing", playing)
-                .putExtra("position", positionMs);
+                .putExtra("position", positionMs)
+                .putExtra("duration", durationMs);
         if (running) {
             c.startService(i);
         } else {
@@ -88,6 +95,11 @@ public class PlaybackService extends Service {
             }
 
             @Override
+            public void onSeekTo(long positionMs) {
+                QuranAudio.handleSeekTo(positionMs);
+            }
+
+            @Override
             public void onStop() {
                 QuranAudio.handleCommand("stop");
             }
@@ -109,8 +121,9 @@ public class PlaybackService extends Service {
                 String subtitle = intent.getStringExtra("subtitle");
                 boolean playing = intent.getBooleanExtra("playing", true);
                 long position = intent.getLongExtra("position", 0L);
+                long duration = intent.getLongExtra("duration", 0L);
                 show(title == null ? "القرآن الكريم" : title,
-                        subtitle == null ? "" : subtitle, playing, position);
+                        subtitle == null ? "" : subtitle, playing, position, duration);
                 break;
             }
             case ACTION_TOGGLE:
@@ -131,20 +144,29 @@ public class PlaybackService extends Service {
         return START_NOT_STICKY;
     }
 
-    private void show(String title, String subtitle, boolean playing, long positionMs) {
+    private void show(String title, String subtitle, boolean playing,
+                      long positionMs, long durationMs) {
         // حالة الجلسة والبيانات الوصفية (لشاشة القفل والسماعات).
         long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
                 | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT
-                | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP;
+                | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP
+                | PlaybackState.ACTION_SEEK_TO;
         session.setPlaybackState(new PlaybackState.Builder()
                 .setActions(actions)
                 .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
                         positionMs, playing ? 1f : 0f)
                 .build());
-        session.setMetadata(new MediaMetadata.Builder()
+        MediaMetadata.Builder metadata = new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, subtitle)
-                .build());
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, Math.max(0L, durationMs));
+        Bitmap artwork = appArtwork();
+        if (artwork != null) {
+            metadata.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, artwork)
+                    .putBitmap(MediaMetadata.METADATA_KEY_ART, artwork)
+                    .putBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON, artwork);
+        }
+        session.setMetadata(metadata.build());
 
         Notification n = buildNotification(title, subtitle, playing);
         if (Build.VERSION.SDK_INT >= 29) {
@@ -180,6 +202,7 @@ public class PlaybackService extends Service {
 
         return new Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_quran)
+                .setLargeIcon(appArtwork())
                 .setContentTitle(title)
                 .setContentText(subtitle)
                 .setContentIntent(open)
@@ -195,6 +218,28 @@ public class PlaybackService extends Service {
                 .build();
     }
 
+    private Bitmap appArtwork() {
+        String selected = getSharedPreferences("app_platform", Context.MODE_PRIVATE)
+                .getString("launcherIcon", "green");
+        if (appArtwork != null && selected.equals(appArtworkId)) return appArtwork;
+
+        int resource = R.drawable.launcher_green;
+        if ("blue".equals(selected)) resource = R.drawable.launcher_blue;
+        else if ("violet".equals(selected)) resource = R.drawable.launcher_violet;
+        else if ("teal".equals(selected)) resource = R.drawable.launcher_teal;
+
+        Drawable drawable = getDrawable(resource);
+        if (drawable == null) return null;
+        int size = 256;
+        Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        drawable.setBounds(0, 0, size, size);
+        drawable.draw(canvas);
+        appArtwork = bitmap;
+        appArtworkId = selected;
+        return bitmap;
+    }
+
     private Notification.Action action(int icon, String label, String action, int requestCode) {
         Intent i = new Intent(this, PlaybackService.class).setAction(action);
         PendingIntent pi = PendingIntent.getService(this, requestCode, i,
@@ -205,9 +250,8 @@ public class PlaybackService extends Service {
 
     @Override
     public void onTaskRemoved(Intent rootIntent) {
-        // أُزيل التطبيق من المهام الأخيرة: نوقف التلاوة والخدمة.
-        QuranAudio.handleCommand("stop");
-        stopSelf();
+        // حذف بطاقة التطبيق من المهام الأخيرة لا يعني طلب إيقاف التلاوة.
+        // تبقى الخدمة الأمامية نشطة حتى يضغط المستخدم «إيقاف» من الإشعار.
         super.onTaskRemoved(rootIntent);
     }
 

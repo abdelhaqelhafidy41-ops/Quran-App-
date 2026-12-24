@@ -11,6 +11,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 
+import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -33,6 +34,7 @@ public class QuranAudio {
     private static QuranAudio instance;
 
     private final Context context;
+    private WeakReference<Activity> activityReference;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private MediaPlayer player;
@@ -55,8 +57,26 @@ public class QuranAudio {
     };
 
     public QuranAudio(Context context) {
-        this.context = context;
+        this.context = context.getApplicationContext();
+        updateActivity(context);
         instance = this;
+    }
+
+    static synchronized QuranAudio getOrCreate(Context context) {
+        if (instance == null) return new QuranAudio(context);
+        instance.updateActivity(context);
+        return instance;
+    }
+
+    private void updateActivity(Context context) {
+        Activity activity = context instanceof Activity ? (Activity) context : null;
+        activityReference = new WeakReference<>(activity);
+    }
+
+    /** يفصل أحداث Flutter عند إغلاق الواجهة مع إبقاء MediaPlayer والخدمة الأمامية. */
+    void detach() {
+        sink = null;
+        handler.removeCallbacks(ticker);
     }
 
     /** أوامر الإشعار والسماعات (تأتي من PlaybackService). */
@@ -67,6 +87,23 @@ public class QuranAudio {
             @Override
             public void run() {
                 a.runCommand(cmd);
+            }
+        });
+    }
+
+    /** استدعاء عند سحب شريط التقدم في إشعار الوسائط أو شاشة القفل. */
+    static void handleSeekTo(final long positionMs) {
+        final QuranAudio a = instance;
+        if (a == null) return;
+        a.handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (a.player == null || !a.prepared) return;
+                long duration = a.player.getDuration();
+                long bounded = Math.max(0L, Math.min(positionMs, duration));
+                a.player.seekTo((int) bounded);
+                a.emit(a.playing ? "playing" : "paused", null);
+                a.updateService(a.playing);
             }
         });
     }
@@ -129,6 +166,7 @@ public class QuranAudio {
                                     if (player != null && prepared && ms != null) {
                                         player.seekTo(ms.intValue());
                                         emit(playing ? "playing" : "paused", null);
+                                        updateService(playing);
                                     }
                                     result.success(null);
                                     break;
@@ -162,6 +200,13 @@ public class QuranAudio {
                     @Override
                     public void onListen(Object arguments, EventChannel.EventSink events) {
                         sink = events;
+                        if (player != null && prepared) {
+                            emit(playing ? "playing" : "paused", null);
+                            if (playing) {
+                                handler.removeCallbacks(ticker);
+                                handler.postDelayed(ticker, 250);
+                            }
+                        }
                     }
 
                     @Override
@@ -283,24 +328,27 @@ public class QuranAudio {
     private void askNotificationPermission() {
         if (askedNotifications || Build.VERSION.SDK_INT < 33) return;
         askedNotifications = true;
-        if (context instanceof Activity
-                && context.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+        Activity activity = activityReference == null ? null : activityReference.get();
+        if (activity != null
+                && activity.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
                 != PackageManager.PERMISSION_GRANTED) {
-            ((Activity) context).requestPermissions(
+            activity.requestPermissions(
                     new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIFICATIONS);
         }
     }
 
     private void updateService(boolean isPlaying) {
         long pos = 0;
+        long duration = 0;
         if (player != null && prepared) {
             try {
                 pos = player.getCurrentPosition();
+                duration = player.getDuration();
             } catch (Exception ignored) {
             }
         }
         try {
-            PlaybackService.update(context, title, subtitle, isPlaying, pos);
+            PlaybackService.update(context, title, subtitle, isPlaying, pos, duration);
         } catch (Exception ignored) {
             // فشل بدء الخدمة (قيود النظام): تستمر التلاوة بدون إشعار.
         }
