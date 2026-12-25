@@ -22,6 +22,8 @@ final class AdhanScheduler {
     static final String KIND_REMINDER = "reminder";
     /** تذكير عام (ورد/كهف/صيام)؛ حقل sub (٠–٧) يميّز النوع داخل الدقيقة الواحدة. */
     static final String KIND_NOTE = "note";
+    /** تكرار تذكير بالصلاة بعد الأذان إن لم تُؤكَّد؛ sub = رقم المحاولة (١–٦). */
+    static final String KIND_REPEAT = "repeat";
     private static final String PREFS = "adhan_alarms";
     private static final String KEY = "items";
 
@@ -116,11 +118,52 @@ final class AdhanScheduler {
      */
     private static int idOf(long timeMs, String kind, int sub) {
         long minute = timeMs / 60000L;
+        if (KIND_REPEAT.equals(kind)) {
+            // نطاق التكرار فوق مليارين: الدقيقة × 8 + sub (رقم المحاولة).
+            return 2000000000 + (int) (minute % 100000000L) * 8 + (sub & 7);
+        }
         if (KIND_NOTE.equals(kind)) {
             return 1000000000 + (int) (minute % 100000000L) * 8 + (sub & 7);
         }
         int base = (int) (minute % 1000000000L) * 2;
         return KIND_REMINDER.equals(kind) ? base + 1 : base;
+    }
+
+    /** يجدول محاولات التكرار بعد [prayerTime] (الأذان) إن فُعّلت ولم تُؤكَّد الصلاة. */
+    static void scheduleRepeats(Context c, long prayerTime, String title, String body) {
+        AdhanSettings s = AdhanSettings.load(c);
+        if (!s.repeatEnabled) return;
+        AlarmManager am = manager(c);
+        if (am == null) return;
+        boolean exact = canExact(c);
+        long step = (long) s.repeatMinutes * 60000L;
+        for (int k = 1; k <= s.repeatCount; k++) {
+            long t = prayerTime + step * k;
+            if (t <= System.currentTimeMillis()) continue;
+            PendingIntent pi = pending(c, idOf(t, KIND_REPEAT, k), KIND_REPEAT,
+                    title, body, prayerTime);
+            if (exact) {
+                try {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi);
+                } catch (SecurityException e) {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi);
+                }
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi);
+            }
+        }
+    }
+
+    /** يلغي كل محاولات تكرار الصلاة التي وقتها [prayerTime] (عند التأكيد). */
+    static void cancelRepeats(Context c, long prayerTime) {
+        AdhanSettings s = AdhanSettings.load(c);
+        AlarmManager am = manager(c);
+        if (am == null) return;
+        long step = (long) s.repeatMinutes * 60000L;
+        for (int k = 1; k <= s.repeatCount; k++) {
+            long t = prayerTime + step * k;
+            am.cancel(pending(c, idOf(t, KIND_REPEAT, k), KIND_REPEAT, "", "", prayerTime));
+        }
     }
 
     private static PendingIntent pending(Context c, int id, String kind, String title,

@@ -167,13 +167,32 @@ final class AdhanBridge {
                 Boolean vibrate = call.argument("vibrate");
                 Boolean reminderSound = call.argument("reminderSound");
                 String voicePath = call.argument("voicePath");
+                Boolean fsEnabled = call.argument("fsEnabled");
+                Number fsStyle = call.argument("fsStyle");
+                Boolean duaAfter = call.argument("duaAfterAdhan");
+                Number duaSound = call.argument("duaSound");
+                Number duaContent = call.argument("duaContent");
+                Boolean repeatEnabled = call.argument("repeatEnabled");
+                Number repeatMinutes = call.argument("repeatMinutes");
+                Number repeatCount = call.argument("repeatCount");
+                Boolean fsEffects = call.argument("fsEffects");
+                AdhanSettings cur = AdhanSettings.load(activity);
                 AdhanSettings.save(activity,
                         sound == null ? AdhanSettings.SOUND_FULL : sound.intValue(),
                         volume == null ? 1.0 : volume.doubleValue(),
                         alarm == null || alarm,
                         vibrate == null || vibrate,
                         reminderSound == null || reminderSound,
-                        voicePath);
+                        voicePath,
+                        fsEnabled == null ? cur.fsEnabled : fsEnabled,
+                        fsStyle == null ? cur.fsStyle : fsStyle.intValue(),
+                        duaAfter == null ? cur.duaAfterAdhan : duaAfter,
+                        duaSound == null ? cur.duaSound : duaSound.intValue(),
+                        duaContent == null ? cur.duaContent : duaContent.intValue(),
+                        repeatEnabled == null ? cur.repeatEnabled : repeatEnabled,
+                        repeatMinutes == null ? cur.repeatMinutes : repeatMinutes.intValue(),
+                        repeatCount == null ? cur.repeatCount : repeatCount.intValue(),
+                        fsEffects == null ? cur.fsEffects : fsEffects);
                 result.success(null);
                 break;
             }
@@ -213,9 +232,20 @@ final class AdhanBridge {
                             title == null ? "تذكير قبل الأذان" : title,
                             body == null ? "" : body, when);
                 } else {
-                    AdhanReceiver.fire(activity, 999,
-                            title == null ? "تجربة تنبيه الأذان" : title,
-                            body == null ? "هكذا سيظهر تنبيه وقت الصلاة" : body, when);
+                    String t = title == null ? "تجربة تنبيه الأذان" : title;
+                    String b = body == null ? "هكذا سيظهر تنبيه وقت الصلاة" : body;
+                    AdhanReceiver.fire(activity, 999, t, b, when);
+                    // الاختبار: افتح المشهد مباشرة (قد لا يظهر ملء الشاشة والتطبيق في المقدمة).
+                    AdhanSettings s = AdhanSettings.load(activity);
+                    if (s.fsEnabled) {
+                        activity.startActivity(new Intent(activity, AdhanLockScreenActivity.class)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                        | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                                        | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                .putExtra("title", t)
+                                .putExtra("body", b)
+                                .putExtra("test", true));
+                    }
                 }
                 result.success(null);
                 break;

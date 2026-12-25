@@ -16,11 +16,23 @@ import android.content.Intent;
  */
 public class AdhanReceiver extends BroadcastReceiver {
     static final String ACTION_STOP = "com.abdelhaq.quran.alkarim.ADHAN_STOP";
+    static final String ACTION_CONFIRM = "com.abdelhaq.quran.alkarim.ADHAN_CONFIRM_PRAYER";
 
     @Override
     public void onReceive(Context context, Intent intent) {
         if (ACTION_STOP.equals(intent.getAction())) {
             stopPlayback(context);
+            return;
+        }
+        if (ACTION_CONFIRM.equals(intent.getAction())) {
+            long prayerTime = intent.getLongExtra("when", 0L);
+            int nid = intent.getIntExtra("id", 0);
+            if (prayerTime > 0) AdhanScheduler.cancelRepeats(context, prayerTime);
+            if (nid != 0) {
+                android.app.NotificationManager nm = (android.app.NotificationManager)
+                        context.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null) nm.cancel(nid);
+            }
             return;
         }
         String title = intent.getStringExtra("title");
@@ -30,7 +42,9 @@ public class AdhanReceiver extends BroadcastReceiver {
         title = title == null ? "حان موعد الصلاة" : title;
         body = body == null ? "" : body;
 
-        if ("reminder".equals(intent.getStringExtra("kind"))) {
+        if ("repeat".equals(intent.getStringExtra("kind"))) {
+            showRepeat(context, id, title, body, when);
+        } else if ("reminder".equals(intent.getStringExtra("kind"))) {
             showReminder(context, id, title, body, when);
         } else if ("note".equals(intent.getStringExtra("kind"))) {
             showNote(context, id, title, body, when);
@@ -54,6 +68,7 @@ public class AdhanReceiver extends BroadcastReceiver {
     /** وقت الصلاة: يشغّل الأذان أو يعرض الإشعار حسب الإعدادات. */
     static void fire(Context c, int id, String title, String body, long when) {
         AdhanSettings s = AdhanSettings.load(c);
+        scheduleRepeatsAfterAdhan(c, title, body, when);
 
         boolean playFull = s.sound == AdhanSettings.SOUND_FULL
                 && (hasCustomSound(c) || s.hasVoiceFile());
@@ -93,6 +108,27 @@ public class AdhanReceiver extends BroadcastReceiver {
         AdhanSettings s = AdhanSettings.load(c);
         AdhanNotifications.notify(c, id,
                 AdhanNotifications.reminder(c, !s.reminderSound, title, body, prayerTime));
+    }
+
+    /** تكرار تذكير بالصلاة بعد الأذان (مع زر التأكيد) إن لم تُؤكَّد بعد. */
+    static void showRepeat(Context c, int id, String title, String body, long prayerTime) {
+        AdhanSettings s = AdhanSettings.load(c);
+        if (!s.repeatEnabled) return;
+        String text = body == null ? "" : body;
+        if (!text.contains("صلّيت")) {
+            text = (text.isEmpty() ? "" : text + "\n")
+                    + "إن لم تكن قد صلّيت بعد، فهذا تذكير لطيف. اضغط «صلّيت» عند أدائها لإيقاف التكرار.";
+        }
+        AdhanNotifications.notify(c, id,
+                AdhanNotifications.repeat(c, !s.reminderSound, title, text, prayerTime, id));
+        if (s.vibrate) AdhanNotifications.vibrate(c);
+    }
+
+    /** عند الأذان: جدول محاولات التكرار لاحقًا إن فُعّلت (تُلغى عند التأكيد). */
+    static void scheduleRepeatsAfterAdhan(Context c, String title, String body, long prayerTime) {
+        AdhanSettings s = AdhanSettings.load(c);
+        if (!s.repeatEnabled) return;
+        AdhanScheduler.scheduleRepeats(c, prayerTime, title, body);
     }
 
     /** تذكير عام (الورد، الكهف، الصيام): إشعار هادئ بنغمة النظام دون أذان. */

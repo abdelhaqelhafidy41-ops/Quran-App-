@@ -174,7 +174,7 @@ public class AdhanPlayerService extends Service {
             player.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
                 @Override
                 public void onCompletion(MediaPlayer mp) {
-                    finish();
+                    finish(true);
                 }
             });
             player.setOnErrorListener(new MediaPlayer.OnErrorListener() {
@@ -243,8 +243,27 @@ public class AdhanPlayerService extends Service {
         AdhanNotifications.cancelVibration(this);
     }
 
+    /** نص إشعار ما بعد الأذان حسب المحتوى المختار: ٠ دعاء، ١ دعاء+أذكار، ٢ أذكار فقط. */
+    private static String duaContentText(int content) {
+        String dua = "اللهم رب هذه الدعوة التامة والصلاة القائمة آتِ محمدًا الوسيلة والفضيلة "
+                + "وابعثه مقامًا محمودًا الذي وعدته، إنك لا تخلف الميعاد.\nتقبل الله صلاتك.";
+        String adhkar = "أذكار بعد الصلاة:\n"
+                + "• أستغفر الله (٣ مرات)\n"
+                + "• اللهم أنت السلام ومنك السلام تباركت يا ذا الجلال والإكرام\n"
+                + "• سبحان الله (٣٣) • الحمد لله (٣٣) • الله أكبر (٣٣)\n"
+                + "• لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير";
+        if (content == 1) return dua + "\n\n" + adhkar;
+        if (content == 2) return adhkar;
+        return dua;
+    }
+
     /** ينهي التشغيل ويُبقي إشعارًا عاديًا قابلًا للإزالة بعد زوال زر الإيقاف. */
     private void finish() {
+        finish(false);
+    }
+
+    /** [naturalEnd]: انتهى الأذان طبيعيًا (لا إيقاف يدوي) فيظهر دعاء ما بعده إن فُعّل. */
+    private void finish(boolean naturalEnd) {
         if (finished) return;
         finished = true;
         adhanActive = false;
@@ -259,6 +278,14 @@ public class AdhanPlayerService extends Service {
             AdhanNotifications.notify(this, notifId,
                     AdhanNotifications.prayerAlert(this, AdhanNotifications.CH_PLAYBACK,
                             title, body, when, true));
+        }
+        AdhanSettings ds = AdhanSettings.load(this);
+        if (naturalEnd && ds.duaAfterAdhan) {
+            AdhanNotifications.notify(this, notifId + 500000,
+                    AdhanNotifications.dua(this,
+                            ds.duaContent == 2 ? "أذكار بعد الأذان" : "دعاء بعد الأذان",
+                            duaContentText(ds.duaContent),
+                            System.currentTimeMillis(), ds.duaSound == 1));
         }
         stopSelf();
     }

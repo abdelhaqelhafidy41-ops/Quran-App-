@@ -33,11 +33,20 @@ final class AdhanNotifications {
     static final String CH_FALLBACK = "adhan_alerts_custom";
     /** التذكيرات العامة (الورد اليومي، الكهف، الصيام): هادئة بنغمة النظام. */
     static final String CH_NOTE = "daily_notes";
+    /** دعاء ما بعد الأذان: هادئ بلا صوت. */
+    static final String CH_DUA = "adhan_dua";
+    /** دعاء ما بعد الأذان بنغمة نظام. */
+    static final String CH_DUA_TONE = "adhan_dua_tone";
+    /** تكرار التذكير بالصلاة بعد الأذان بنغمة. */
+    static final String CH_REPEAT = "adhan_repeat";
+    /** تكرار التذكير بالصلاة بعد الأذان بلا صوت. */
+    static final String CH_REPEAT_QUIET = "adhan_repeat_quiet";
 
     private static final String CH_LEGACY = "adhan_alerts";
     private static final int ACCENT = 0xFF1B6B50;
     private static final int REQ_STOP = 4102;
     private static final int REQ_LOCK_SCREEN = 4103;
+    private static final int REQ_CONFIRM = 4104;
     private static final long[] VIBRATION = {0, 500, 250, 500};
 
     private AdhanNotifications() {
@@ -110,6 +119,38 @@ final class AdhanNotifications {
             ch.enableVibration(false);
             nm.createNotificationChannel(ch);
         }
+        if (nm.getNotificationChannel(CH_DUA) == null) {
+            NotificationChannel ch = new NotificationChannel(
+                    CH_DUA, "دعاء بعد الأذان", NotificationManager.IMPORTANCE_DEFAULT);
+            ch.setDescription("دعاء يُعرض بعد انتهاء الأذان");
+            ch.setSound(null, null);
+            ch.enableVibration(false);
+            nm.createNotificationChannel(ch);
+        }
+        if (nm.getNotificationChannel(CH_DUA_TONE) == null) {
+            NotificationChannel ch = new NotificationChannel(
+                    CH_DUA_TONE, "دعاء بعد الأذان (نغمة)", NotificationManager.IMPORTANCE_DEFAULT);
+            ch.setDescription("دعاء يُعرض بعد انتهاء الأذان بنغمة قصيرة");
+            ch.setSound(tone, attrs);
+            ch.enableVibration(false);
+            nm.createNotificationChannel(ch);
+        }
+        if (nm.getNotificationChannel(CH_REPEAT) == null) {
+            NotificationChannel ch = new NotificationChannel(
+                    CH_REPEAT, "تكرار تذكير الصلاة", NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("تذكير متكرر بالصلاة إن لم تُؤكَّد بعد الأذان");
+            ch.setSound(tone, attrs);
+            ch.enableVibration(false);
+            nm.createNotificationChannel(ch);
+        }
+        if (nm.getNotificationChannel(CH_REPEAT_QUIET) == null) {
+            NotificationChannel ch = new NotificationChannel(
+                    CH_REPEAT_QUIET, "تكرار تذكير الصلاة (صامت)", NotificationManager.IMPORTANCE_DEFAULT);
+            ch.setDescription("تذكير متكرر بالصلاة بلا صوت");
+            ch.setSound(null, null);
+            ch.enableVibration(false);
+            nm.createNotificationChannel(ch);
+        }
     }
 
     private static void ensureFallbackChannel(Context c) {
@@ -141,10 +182,16 @@ final class AdhanNotifications {
     }
 
     private static PendingIntent lockScreen(Context c) {
+        return lockScreen(c, null, null);
+    }
+
+    private static PendingIntent lockScreen(Context c, String title, String body) {
         Intent intent = new Intent(c, AdhanLockScreenActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                         | Intent.FLAG_ACTIVITY_CLEAR_TOP
                         | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        if (title != null) intent.putExtra("title", title);
+        if (body != null) intent.putExtra("body", body);
         return PendingIntent.getActivity(c, REQ_LOCK_SCREEN, intent,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
@@ -179,11 +226,26 @@ final class AdhanNotifications {
                 "إيقاف الأذان", pi).build();
     }
 
+    /** زر «صلّيت» الذي يلغي تكرارات الصلاة التي وقتها [prayerTime] ويزيل الإشعار [notifId]. */
+    private static Notification.Action confirmAction(Context c, int notifId, long prayerTime) {
+        Intent i = new Intent(c, AdhanReceiver.class)
+                .setAction(AdhanReceiver.ACTION_CONFIRM)
+                .putExtra("id", notifId)
+                .putExtra("when", prayerTime);
+        PendingIntent pi = PendingIntent.getBroadcast(c, REQ_CONFIRM + (notifId & 0xFFFF), i,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        return new Notification.Action.Builder(
+                Icon.createWithResource(c, android.R.drawable.ic_menu_agenda),
+                "صلّيت", pi).build();
+    }
+
     /** إشعار الخدمة الأمامية أثناء تشغيل الأذان (مستمر + زر إيقاف). */
     static Notification playing(Context c, String title, String body, long when) {
-        Notification.Builder b = base(c, CH_PLAYBACK, title, body, when)
-                .setFullScreenIntent(lockScreen(c), true)
-                .setOngoing(true)
+        Notification.Builder b = base(c, CH_PLAYBACK, title, body, when);
+        if (AdhanSettings.load(c).fsEnabled) {
+            b.setFullScreenIntent(lockScreen(c, title, body), true);
+        }
+        b.setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_ALARM)
                 .addAction(stopAction(c));
@@ -234,6 +296,43 @@ final class AdhanNotifications {
                 .setAutoCancel(true)
                 .setCategory(Notification.CATEGORY_REMINDER)
                 .build();
+    }
+
+    /** دعاء ما بعد الأذان: إشعار هادئ بلا صوت يبقى حتى يقرأه المستخدم. */
+    static Notification dua(Context c, String title, String body, long when) {
+        return dua(c, title, body, when, false);
+    }
+
+    /**
+     * دعاء ما بعد الأذان مع اختيار الصوت:
+     * [withTone]=true يستخدم قناة نغمة النظام، وfalse القناة الصامتة.
+     */
+    static Notification dua(Context c, String title, String body, long when, boolean withTone) {
+        return base(c, withTone ? CH_DUA_TONE : CH_DUA, title, body, when)
+                .setAutoCancel(true)
+                .setCategory(Notification.CATEGORY_REMINDER)
+                .build();
+    }
+
+    /**
+     * تكرار التذكير بالصلاة بعد الأذان: يُظهر نصّ الصلاة مع زر «صلّيت»
+     * لإلغاء بقية التكرارات. القناة صامتة أو بنغمة حسب [quiet].
+     */
+    static Notification repeat(Context c, boolean quiet, String title, String body,
+                               long prayerTime) {
+        return repeat(c, quiet, title, body, prayerTime, 0);
+    }
+
+    /** تكرار التذكير مع معرّف الإشعار لزر التأكيد (يُمرَّر من المستقبِل). */
+    static Notification repeat(Context c, boolean quiet, String title, String body,
+                               long prayerTime, int notifId) {
+        Notification.Builder b = base(c, quiet ? CH_REPEAT_QUIET : CH_REPEAT,
+                title, body, System.currentTimeMillis())
+                .setAutoCancel(true)
+                .setCategory(Notification.CATEGORY_REMINDER)
+                .setOnlyAlertOnce(false);
+        if (notifId != 0) b.addAction(confirmAction(c, notifId, prayerTime));
+        return b.build();
     }
 
     static void notify(Context c, int id, Notification n) {

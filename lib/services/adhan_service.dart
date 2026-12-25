@@ -79,6 +79,15 @@ class AdhanService {
     required bool vibrate,
     required bool reminderSound,
     String voicePath = '',
+    bool fsEnabled = true,
+    int fsStyle = 0,
+    bool fsEffects = true,
+    bool duaAfterAdhan = true,
+    int duaSound = 0,
+    int duaContent = 0,
+    bool repeatEnabled = true,
+    int repeatMinutes = 15,
+    int repeatCount = 2,
   }) async {
     try {
       await _ch.invokeMethod<void>('saveSettings', {
@@ -88,6 +97,15 @@ class AdhanService {
         'vibrate': vibrate,
         'reminderSound': reminderSound,
         'voicePath': voicePath,
+        'fsEnabled': fsEnabled,
+        'fsStyle': fsStyle,
+        'fsEffects': fsEffects,
+        'duaAfterAdhan': duaAfterAdhan,
+        'duaSound': duaSound,
+        'duaContent': duaContent,
+        'repeatEnabled': repeatEnabled,
+        'repeatMinutes': repeatMinutes,
+        'repeatCount': repeatCount,
       });
     } catch (_) {}
   }

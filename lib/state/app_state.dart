@@ -77,6 +77,15 @@ class AppState extends ChangeNotifier {
   static const _kAdhanVolume = 'adhanVolume';
   static const _kAdhanAlarm = 'adhanAlarmStream';
   static const _kAdhanVibrate = 'adhanVibrate';
+  static const _kAdhanFsEnabled = 'adhanFsEnabled';
+  static const _kAdhanFsStyle = 'adhanFsStyle';
+  static const _kAdhanFsEffects = 'adhanFsEffects';
+  static const _kAdhanDuaEnabled = 'adhanDuaAfterEnabled';
+  static const _kAdhanDuaSound = 'adhanDuaSound';
+  static const _kAdhanDuaContent = 'adhanDuaContent';
+  static const _kAdhanRepeatEnabled = 'adhanRepeatEnabled';
+  static const _kAdhanRepeatMinutes = 'adhanRepeatMinutes';
+  static const _kAdhanRepeatCount = 'adhanRepeatCount';
   static const _kRemind = 'reminderEnabled';
   static const _kRemindMin = 'reminderMinutes';
   static const _kRemindSound = 'reminderSound';
@@ -142,6 +151,33 @@ class AppState extends ChangeNotifier {
   /// true: يُشغَّل عبر مجرى المنبّه فيُسمع حتى في الوضع الصامت.
   bool adhanAlarmStream = true;
   bool adhanVibrate = true;
+
+  /// إشعار ملء الشاشة عند الأذان (شاشة القفل). مفعّل افتراضيًا كما كان سابقًا.
+  bool adhanFsEnabled = true;
+
+  /// تصميم ملء الشاشة: ٠ = الصورة الأصلية، ١–٥ = المشاهد الخمسة (AdhanSceneView).
+  int adhanFsStyle = 0;
+
+  /// تأثيرات ملء الشاشة: اهتزاز مخصص + نغمة قصيرة متناسبة مع التصميم.
+  bool adhanFsEffects = true;
+
+  /// إظهار دعاء ما بعد الأذان في إشعار عند انتهاء الأذان. مفعّل افتراضيًا.
+  bool adhanDuaAfterEnabled = true;
+
+  /// صوت إشعار ما بعد الأذان: ٠ صامت، ١ نغمة نظام.
+  int adhanDuaSound = 0;
+
+  /// محتوى ما بعد الأذان: ٠ الدعاء فقط، ١ الدعاء مع أذكار، ٢ أذكار فقط.
+  int adhanDuaContent = 0;
+
+  /// تكرار التذكير بعد الأذان إن لم تُؤكَّد الصلاة. مفعّل افتراضيًا.
+  bool adhanRepeatEnabled = true;
+
+  /// الفاصل بين التكرارات بالدقائق (٥–٦٠).
+  int adhanRepeatMinutes = 15;
+
+  /// عدد مرات التكرار (١–٦).
+  int adhanRepeatCount = 2;
 
   // --- التذكير قبل الأذان ---
   bool reminderEnabled = true;
@@ -565,6 +601,16 @@ class AppState extends ChangeNotifier {
       adhanVolume = (p.getDouble(_kAdhanVolume) ?? 1.0).clamp(0.1, 1.0).toDouble();
       adhanAlarmStream = p.getBool(_kAdhanAlarm) ?? true;
       adhanVibrate = p.getBool(_kAdhanVibrate) ?? true;
+      adhanFsEnabled = p.getBool(_kAdhanFsEnabled) ?? true;
+      adhanFsStyle = (p.getInt(_kAdhanFsStyle) ?? 0).clamp(0, 5).toInt();
+      adhanFsEffects = p.getBool(_kAdhanFsEffects) ?? true;
+      adhanDuaAfterEnabled = p.getBool(_kAdhanDuaEnabled) ?? true;
+      adhanDuaSound = (p.getInt(_kAdhanDuaSound) ?? 0).clamp(0, 1).toInt();
+      adhanDuaContent = (p.getInt(_kAdhanDuaContent) ?? 0).clamp(0, 2).toInt();
+      adhanRepeatEnabled = p.getBool(_kAdhanRepeatEnabled) ?? true;
+      adhanRepeatMinutes =
+          (p.getInt(_kAdhanRepeatMinutes) ?? 15).clamp(5, 60).toInt();
+      adhanRepeatCount = (p.getInt(_kAdhanRepeatCount) ?? 2).clamp(1, 6).toInt();
       reminderEnabled = p.getBool(_kRemind) ?? true;
       reminderMinutes = (p.getInt(_kRemindMin) ?? 10).clamp(1, 60).toInt();
       reminderSound = p.getBool(_kRemindSound) ?? true;
@@ -836,6 +882,15 @@ class AppState extends ChangeNotifier {
         vibrate: adhanVibrate,
         reminderSound: reminderSound,
         voicePath: adhanVoicePath,
+        fsEnabled: adhanFsEnabled,
+        fsStyle: adhanFsStyle,
+        fsEffects: adhanFsEffects,
+        duaAfterAdhan: adhanDuaAfterEnabled,
+        duaSound: adhanDuaSound,
+        duaContent: adhanDuaContent,
+        repeatEnabled: adhanRepeatEnabled,
+        repeatMinutes: adhanRepeatMinutes,
+        repeatCount: adhanRepeatCount,
       );
 
   /// يجعل المؤذّن [id] (محمَّلًا في [path]) هو المفضّل؛ id فارغ يعيد الأذان المضمّن.
@@ -867,6 +922,51 @@ class AppState extends ChangeNotifier {
 
   void setAdhanVibrate(bool v) {
     adhanVibrate = v;
+    _adhanSettingsChanged();
+  }
+
+  void setAdhanFsEnabled(bool v) {
+    adhanFsEnabled = v;
+    _adhanSettingsChanged();
+  }
+
+  void setAdhanFsStyle(int v) {
+    adhanFsStyle = v.clamp(0, 5).toInt();
+    _adhanSettingsChanged();
+  }
+
+  void setAdhanFsEffects(bool v) {
+    adhanFsEffects = v;
+    _adhanSettingsChanged();
+  }
+
+  void setAdhanDuaAfterEnabled(bool v) {
+    adhanDuaAfterEnabled = v;
+    _adhanSettingsChanged();
+  }
+
+  void setAdhanDuaSound(int v) {
+    adhanDuaSound = v.clamp(0, 1).toInt();
+    _adhanSettingsChanged();
+  }
+
+  void setAdhanDuaContent(int v) {
+    adhanDuaContent = v.clamp(0, 2).toInt();
+    _adhanSettingsChanged();
+  }
+
+  void setAdhanRepeatEnabled(bool v) {
+    adhanRepeatEnabled = v;
+    _adhanSettingsChanged();
+  }
+
+  void setAdhanRepeatMinutes(int v) {
+    adhanRepeatMinutes = v.clamp(5, 60).toInt();
+    _adhanSettingsChanged();
+  }
+
+  void setAdhanRepeatCount(int v) {
+    adhanRepeatCount = v.clamp(1, 6).toInt();
     _adhanSettingsChanged();
   }
 
@@ -1181,6 +1281,15 @@ class AppState extends ChangeNotifier {
       await p.setDouble(_kAdhanVolume, adhanVolume);
       await p.setBool(_kAdhanAlarm, adhanAlarmStream);
       await p.setBool(_kAdhanVibrate, adhanVibrate);
+      await p.setBool(_kAdhanFsEnabled, adhanFsEnabled);
+      await p.setInt(_kAdhanFsStyle, adhanFsStyle);
+      await p.setBool(_kAdhanFsEffects, adhanFsEffects);
+      await p.setBool(_kAdhanDuaEnabled, adhanDuaAfterEnabled);
+      await p.setInt(_kAdhanDuaSound, adhanDuaSound);
+      await p.setInt(_kAdhanDuaContent, adhanDuaContent);
+      await p.setBool(_kAdhanRepeatEnabled, adhanRepeatEnabled);
+      await p.setInt(_kAdhanRepeatMinutes, adhanRepeatMinutes);
+      await p.setInt(_kAdhanRepeatCount, adhanRepeatCount);
       await p.setBool(_kRemind, reminderEnabled);
       await p.setInt(_kRemindMin, reminderMinutes);
       await p.setBool(_kRemindSound, reminderSound);
